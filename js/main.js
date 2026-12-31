@@ -154,6 +154,25 @@
   var GameConfig = (typeof module === 'object' && module.exports)
     ? require('./config/game-config.js') : window.GameConfig;
   if (!GameConfig) throw new Error('Game configuration failed to load');
+  var GameAssetsModule = (typeof module === 'object' && module.exports)
+    ? require('./platform/assets.js') : window.GameAssets;
+  var assetManager = GameAssetsModule ? GameAssetsModule.createAssetManager({
+    createImage: function () {
+      if (isWX && wx.createImage) return wx.createImage();
+      if (canvas && canvas.createImage) return canvas.createImage();
+      if (typeof Image === 'function') return new Image();
+      return null;
+    }
+  }) : null;
+  if (assetManager) assetManager.load();
+
+  function drawLoadedAsset(name, x, y, w, h) {
+    if (!assetManager) return false;
+    var image = assetManager.get(name);
+    if (!image) return false;
+    try { ctx.drawImage(image, x, y, w, h); return true; }
+    catch (e) { return false; }
+  }
   var CHAPTERS = GameConfig.CHAPTERS;
   var FAIL_TITLES = GameConfig.FAIL_TITLES;
   var SHARE_TITLES = GameConfig.SHARE_TITLES;
@@ -675,7 +694,9 @@
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
     ctx.scale(squash, 1 / squash);
 
-    if (m.type === 'gulu') drawGulu(m);
+    if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
+      // Original vector renderer remains the fallback when an image cannot load.
+    } else if (m.type === 'gulu') drawGulu(m);
     else if (m.type === 'mosquito') drawMosquito(m);
     else if (m.type === 'homework') drawHomework(m);
     else drawBoss(m);
@@ -765,16 +786,17 @@
     text('作业', 0, -2, 13, '#4e7dd9', 'center', true);
   }
   function drawBoss(m) {
+    // 狂暴光环保留在程序层；角色主体优先使用独立美术资源。
+    if (m.phase2) {
+      ctx.strokeStyle = 'rgba(255,91,129,0.9)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -8, 61 + Math.sin(m.t * 8) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (drawLoadedAsset('monsterBoss', -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
     // 大灯泡脑袋 + 开关身体
     ctx.fillStyle = '#3a3370'; ellipse(0, 52, 40, 12); ctx.fill(); // 影子（已在外层画，补暗裙）
     var g = ctx.createRadialGradient(-14, -20, 8, 0, 0, 60);
     g.addColorStop(0, '#5b529e'); g.addColorStop(1, '#342e66');
     ctx.fillStyle = g; circle(0, -8, 50); ctx.fill();
-    // 二阶段发怒光环：Boss 半血后更危险，也更容易被玩家识别
-    if (m.phase2) {
-      ctx.strokeStyle = 'rgba(255,91,129,0.9)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -8, 61 + Math.sin(m.t * 8) * 4, 0, Math.PI * 2); ctx.stroke();
-    }
     // 玻璃高光
     ctx.fillStyle = 'rgba(255,255,255,0.16)'; circle(-20, -28, 15); ctx.fill();
     // 钨丝（熄灯时忽明忽暗）
@@ -917,7 +939,7 @@
     text('今晚的任务', 210, 224, 15, '#ffd93b', 'center', true);
     text('点亮街灯 · 打败熄灯大王', 210, 246, 19, '#ffffff', 'center', true);
     // 兄弟小车亮相
-    drawBike(210, 326 + Math.sin(G.time * 2) * 3, 1.18);
+    if (!drawLoadedAsset('heroBike', 86, 246 + Math.sin(G.time * 2) * 3, 248, 171)) drawBike(210, 326 + Math.sin(G.time * 2) * 3, 1.18);
     // 对话气泡
     miniBubble(88, 282, '哥：我来驾驶！');
     miniBubble(332, 282, '弟：我来瞄准！');
