@@ -45,12 +45,14 @@ test('monster profiles preserve chapter-specific spawn balance', function () {
   });
   assert.equal(rules.monsterProfile(0, 10, 0.21).type, 'mosquito');
   assert.equal(rules.monsterProfile(0, 9, 0.21).type, 'gulu');
-  assert.equal(rules.monsterProfile(1, 1, 0.54).type, 'gulu');
-  assert.equal(rules.monsterProfile(1, 1, 0.55).type, 'mosquito');
-  assert.equal(rules.monsterProfile(1, 1, 0.85).type, 'homework');
-  assert.equal(rules.monsterProfile(2, 1, 0.45).type, 'mosquito');
-  assert.equal(rules.monsterProfile(2, 1, 0.72).type, 'homework');
-  assert.equal(rules.monsterProfile(2, 1, 0.99).hp, 2);
+  assert.equal(rules.monsterProfile(1, 1, 0.61).type, 'gulu');
+  assert.equal(rules.monsterProfile(1, 1, 0.62).type, 'mosquito');
+  assert.equal(rules.monsterProfile(2, 1, 0.36).type, 'mosquito');
+  assert.equal(rules.monsterProfile(2, 1, 0.70).type, 'homework');
+  assert.equal(rules.monsterProfile(3, 1, 0.62).type, 'homework');
+  assert.equal(rules.monsterProfile(4, 1, 0.52).type, 'homework');
+  assert.equal(rules.monsterProfile(5, 1, 0.48).type, 'homework');
+  assert.equal(rules.monsterProfile(5, 1, 0.99).hp, 2);
 });
 
 test('pickup selection uses stable probability boundaries', function () {
@@ -64,21 +66,25 @@ test('pickup selection uses stable probability boundaries', function () {
 
 test('each chapter has a distinct victory story beat and a forward-looking hint', function () {
   var chapters = config.CHAPTERS;
-  assert.equal(chapters.length, 3);
+  assert.equal(chapters.length, 6);
   assert.deepEqual(chapters.map(function (chapter) { return chapter.winTitle; }), [
-    '第一盏灯，点亮啦！', '夜市又热闹起来啦！', '外婆的西瓜，真甜！'
+    '第一盏灯，点亮啦！', '公园灯光恢复啦！', '夜市又热闹起来啦！',
+    '小桥重新亮起来啦！', '老街的灯火全亮啦！', '外婆的西瓜，真甜！'
   ]);
   chapters.forEach(function (chapter) {
     assert.ok(chapter.winIcon);
     assert.ok(chapter.clearText);
     assert.ok(chapter.nextHint);
   });
-  assert.match(chapters[0].nextHint, /夜市街/);
-  assert.match(chapters[1].nextHint, /外婆家/);
-  assert.match(chapters[2].nextHint, /回家吃西瓜/);
+  assert.match(chapters[0].nextHint, /小公园/);
+  assert.match(chapters[1].nextHint, /夜市街/);
+  assert.match(chapters[2].nextHint, /河边小桥/);
+  assert.match(chapters[3].nextHint, /老街广场/);
+  assert.match(chapters[4].nextHint, /外婆家/);
+  assert.match(chapters[5].nextHint, /回家吃西瓜/);
 });
 
 test('each chapter selects a distinct visual landmark style', function () {
   var styles = config.CHAPTERS.map(function (chapter) { return chapter.sceneStyle; });
-  assert.deepEqual(styles, ['alley', 'night-market', 'grandma-yard']);
+  assert.deepEqual(styles, ['alley', 'park', 'night-market', 'riverside', 'old-town', 'grandma-yard']);
 });
