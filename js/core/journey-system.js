@@ -29,6 +29,9 @@
       progress: t
     };
   }
+  function canSkip(elapsed) {
+    return (Number(elapsed) || 0) < DURATION;
+  }
   function litLampCount(elapsed, completedBefore) {
     var progress = clamp((Number(elapsed) || 0) / DURATION, 0, 1);
     var alreadyLit = clamp(Math.floor(Number(completedBefore) || 0), 0, 5);
@@ -38,6 +41,7 @@
     DURATION: DURATION,
     STOP_COUNT: STOPS.length,
     pose: pose,
-    litLampCount: litLampCount
+    litLampCount: litLampCount,
+    canSkip: canSkip
   };
 });
