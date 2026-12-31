@@ -29,9 +29,10 @@
       progress: t
     };
   }
-  function litLampCount(elapsed) {
+  function litLampCount(elapsed, completedBefore) {
     var progress = clamp((Number(elapsed) || 0) / DURATION, 0, 1);
-    return Math.min(6, Math.floor(progress * 6 + 0.000001));
+    var alreadyLit = clamp(Math.floor(Number(completedBefore) || 0), 0, 5);
+    return Math.min(6, alreadyLit + (progress >= 1 ? 1 : 0));
   }
   return {
     DURATION: DURATION,
