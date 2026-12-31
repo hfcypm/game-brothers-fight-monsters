@@ -50,3 +50,12 @@ test('steering lean is clamped to the bicycle visual tilt range', () => {
   assert.equal(extreme.riderTilt, -0.28 * 0.28);
   assert.equal(extreme.scarfTrail, 0.28 * 9);
 });
+
+test('victory pose makes both brothers cheer without affecting the normal riding pose', () => {
+  const riding = Animation.bikePose(1, 2, 0, 0, 0, false);
+  const cheering = Animation.bikePose(1, 2, 0, 0, 0, true);
+  assert.equal(riding.victoryBounce, 0);
+  assert.equal(riding.armRaise, 0);
+  assert.ok(cheering.victoryBounce >= 0 && cheering.victoryBounce <= 3);
+  assert.ok(cheering.armRaise >= 7 && cheering.armRaise <= 11);
+});
