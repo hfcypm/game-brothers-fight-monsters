@@ -634,7 +634,7 @@
   function drawBike(x, y, sc) {
     sc = sc || 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(bike.lean);
-    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT, bike.lean);
+    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT, bike.lean, G.state === ST_WIN);
     var flashing = (G.state === ST_PLAY && pose.damageFlash);
     if (flashing) ctx.globalAlpha = 0.45;
     var bodyCol = BIKE_COLORS[S.bikeColor];
@@ -669,11 +669,12 @@
     ctx.fillStyle = '#fff'; ellipse(-19, 4 + lp * 7, 7, 4); ctx.fill(); ellipse(19, 4 + rp * 7, 7, 4); ctx.fill();
 
     // 骑手上身随踏频轻微起伏，射击动作由独立 pose 驱动。
-    ctx.save(); ctx.translate(0, pose.riderBob); ctx.rotate(pose.riderTilt);
+    ctx.save(); ctx.translate(0, pose.riderBob - pose.victoryBounce); ctx.rotate(pose.riderTilt);
     // 哥哥（阿瑞，前排）：橙色上衣 + 红色头盔
     ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
     ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(-23, -38); ctx.moveTo(14, -26); ctx.lineTo(23, -38); ctx.stroke(); // 手臂扶把
+    var armRaise = pose.armRaise;
+    ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(-23, -38 - armRaise); ctx.moveTo(14, -26); ctx.lineTo(23, -38 - armRaise); ctx.stroke(); // 骑行时扶把，通关时举手欢呼
     ctx.fillStyle = '#ffd9b3'; circle(0, -44, 13); ctx.fill(); // 头
     ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, -46, 13.5, Math.PI, 0); ctx.fill(); // 头盔
     ctx.fillRect(-14, -47, 28, 3.5);
@@ -693,9 +694,15 @@
     ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(0, -4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // 微笑
     ctx.fillStyle = 'rgba(255,143,163,0.65)'; circle(-10, -3, 3.2); ctx.fill(); circle(10, -3, 3.2); ctx.fill();
+    // 通关时弟弟也举起空闲的手，与哥哥一起欢呼。
+    if (armRaise > 0) {
+      ctx.strokeStyle = '#37c978'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-11, 12); ctx.lineTo(-22, -2 - armRaise); ctx.stroke();
+      ctx.fillStyle = '#ffd9b3'; circle(-22, -2 - armRaise, 4); ctx.fill();
+    }
     // 弹弓：弟弟拉弦瞄准，松弦后出现短促星光；只改变绘制姿势。
     var slingX = 27 - pose.slingPull;
-    var slingY = -4 + pose.slingAimDip;
+    var slingY = -4 + pose.slingAimDip - armRaise * 0.45;
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(slingX, slingY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(27, -4); ctx.lineTo(21, -16); ctx.moveTo(27, -4); ctx.lineTo(34, -14); ctx.stroke();
