@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240">
+<defs>
+  <linearGradient id="gulu" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#baff78"/><stop offset="1" stop-color="#42b66b"/></linearGradient>
+  <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0ffcf"/><stop offset="1" stop-color="#b9ed8c"/></linearGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<!-- Frame 1: idle -->
+<g transform="translate(0 0)">
+  <ellipse cx="120" cy="211" rx="67" ry="10" fill="#173b48" opacity=".18" filter="url(#soft)"/>
+  <path d="M60 78L43 38L88 54Q120 32 151 54L197 36L180 84Q205 112 190 166Q177 211 120 211Q63 211 50 166Q35 112 60 78Z" fill="url(#gulu)" stroke="#28724e" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M69 77Q89 53 111 65" fill="none" stroke="#eaffc8" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+  <ellipse cx="91" cy="123" rx="23" ry="30" fill="#fff"/><ellipse cx="151" cy="123" rx="23" ry="30" fill="#fff"/>
+  <circle cx="98" cy="131" r="11" fill="#27364d"/><circle cx="158" cy="131" r="11" fill="#27364d"/><circle cx="102" cy="126" r="4" fill="#fff"/><circle cx="162" cy="126" r="4" fill="#fff"/>
+  <path d="M105 166Q120 181 137 165" fill="none" stroke="#27543f" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="63" cy="157" r="10" fill="#ff9db1" opacity=".8"/><circle cx="177" cy="157" r="10" fill="#ff9db1" opacity=".8"/>
+  <path d="M180 91Q205 82 210 57" fill="none" stroke="#28724e" stroke-width="8" stroke-linecap="round"/><circle cx="212" cy="49" r="13" fill="#ffe15a" stroke="#d58b27" stroke-width="5"/>
+</g>
+<!-- Frame 2: blink -->
+<g transform="translate(240 0)">
+  <ellipse cx="120" cy="211" rx="67" ry="10" fill="#173b48" opacity=".18" filter="url(#soft)"/>
+  <path d="M60 81L43 42L88 56Q120 36 151 56L197 40L180 87Q205 114 190 166Q177 211 120 211Q63 211 50 166Q35 114 60 81Z" fill="url(#gulu)" stroke="#28724e" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M69 80Q89 56 111 68" fill="none" stroke="#eaffc8" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+  <path d="M70 126Q91 117 111 126M130 126Q151 117 171 126" fill="none" stroke="#27364d" stroke-width="7" stroke-linecap="round"/>
+  <path d="M106 166Q120 181 136 166" fill="none" stroke="#27543f" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="63" cy="157" r="10" fill="#ff9db1" opacity=".8"/><circle cx="177" cy="157" r="10" fill="#ff9db1" opacity=".8"/>
+  <path d="M180 91Q205 82 210 57" fill="none" stroke="#28724e" stroke-width="8" stroke-linecap="round"/><circle cx="212" cy="49" r="13" fill="#ffe15a" stroke="#d58b27" stroke-width="5"/>
+</g>
+<!-- Frame 3: happy hop -->
+<g transform="translate(480 0)">
+  <ellipse cx="120" cy="216" rx="56" ry="8" fill="#173b48" opacity=".14" filter="url(#soft)"/>
+  <path d="M60 64L43 24L88 42Q120 20 151 42L197 22L180 70Q205 99 190 153Q177 198 120 198Q63 198 50 153Q35 99 60 64Z" fill="url(#gulu)" stroke="#28724e" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M69 62Q89 38 111 50" fill="none" stroke="#eaffc8" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+  <ellipse cx="91" cy="108" rx="23" ry="29" fill="#fff"/><ellipse cx="151" cy="108" rx="23" ry="29" fill="#fff"/>
+  <circle cx="98" cy="116" r="11" fill="#27364d"/><circle cx="158" cy="116" r="11" fill="#27364d"/><circle cx="102" cy="111" r="4" fill="#fff"/><circle cx="162" cy="111" r="4" fill="#fff"/>
+  <ellipse cx="120" cy="151" rx="13" ry="17" fill="#713d55"/><path d="M108 151Q120 163 132 151" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="M53 139Q22 119 34 91M187 139Q218 119 206 91" fill="none" stroke="#28724e" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="63" cy="144" r="10" fill="#ff9db1" opacity=".8"/><circle cx="177" cy="144" r="10" fill="#ff9db1" opacity=".8"/>
+  <path d="M180 73Q205 64 210 39" fill="none" stroke="#28724e" stroke-width="8" stroke-linecap="round"/><circle cx="212" cy="31" r="13" fill="#ffe15a" stroke="#d58b27" stroke-width="5"/>
+</g>
+<!-- Frame 4: startled hit reaction -->
+<g transform="translate(720 0)">
+  <ellipse cx="120" cy="211" rx="67" ry="10" fill="#173b48" opacity=".18" filter="url(#soft)"/>
+  <path d="M60 78L43 38L88 54Q120 32 151 54L197 36L180 84Q205 112 190 166Q177 211 120 211Q63 211 50 166Q35 112 60 78Z" fill="url(#gulu)" stroke="#28724e" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M69 77Q89 53 111 65" fill="none" stroke="#eaffc8" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+  <ellipse cx="91" cy="123" rx="25" ry="32" fill="#fff"/><ellipse cx="151" cy="123" rx="25" ry="32" fill="#fff"/>
+  <circle cx="98" cy="131" r="11" fill="#27364d"/><circle cx="158" cy="131" r="11" fill="#27364d"/><circle cx="102" cy="126" r="4" fill="#fff"/><circle cx="162" cy="126" r="4" fill="#fff"/>
+  <ellipse cx="120" cy="168" rx="12" ry="16" fill="#713d55"/><path d="M110 168Q120 178 130 168" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="M180 91Q205 82 210 57" fill="none" stroke="#28724e" stroke-width="8" stroke-linecap="round"/><circle cx="212" cy="49" r="13" fill="#ffe15a" stroke="#d58b27" stroke-width="5"/>
+  <path d="M32 68L43 80M208 68L197 80" stroke="#ffcf43" stroke-width="7" stroke-linecap="round"/>
+</g>
+</svg>
