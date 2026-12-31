@@ -209,7 +209,7 @@
   var save = store.get('brothersFightMonsters_v1', null) || {};
   var S = {
     best: save.best || 0,
-    unlocked: clamp(save.unlocked || 1, 1, 6),
+    unlocked: clamp(save.unlocked || 1, 1, 8),
     stars: save.stars || {},
     wins: save.wins || 0,
     bikeColor: save.bikeColor || 0,
@@ -654,6 +654,14 @@
           } else if (bossVariant === 4) {
             mo.x = 210 + Math.sin(mo.t * 0.95) * 94;
             mo.y = 230 + Math.sin(mo.t * 1.8) * 12;
+          } else if (bossVariant === 5) {
+            mo.x = 210 + Math.sin(mo.t * (mo.phase2 ? 2.8 : 1.65)) * 118;
+            mo.y = 230 + Math.sin(mo.t * 4.1) * 20;
+            mo.shielded = (mo.t % (mo.phase2 ? 4.0 : 5.4)) < 1.25;
+          } else if (bossVariant === 6) {
+            mo.x = 210 + Math.sin(mo.t * (mo.phase2 ? 2.35 : 1.25)) * 124;
+            mo.y = 230 + Math.sin(mo.t * 2.7) * (mo.phase2 ? 30 : 16);
+            mo.shielded = (mo.t % (mo.phase2 ? 4.2 : 6.0)) < (mo.phase2 ? 1.5 : 1.0);
           } else {
             var finalSpeed = mo.phase3 ? 2.65 : (mo.phase2 ? 1.75 : 0.95);
             mo.x = 210 + Math.sin(mo.t * finalSpeed) * (mo.phase3 ? 128 : 78);
@@ -667,7 +675,7 @@
           addFloat(210, 326, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.7);
           sfx.power();
         }
-        if ((mo.variant || 0) === 5 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
+        if ((mo.variant || 0) === 7 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
           mo.phase3 = true;
           addImpact(mo.x, mo.y, 54, 158, '#fff0a8', 0.82);
           burst(mo.x, mo.y, 34, '#ffd45d');
@@ -680,7 +688,8 @@
           spawnMonster();
           var bossVariantForSpawn = mo.variant || 0;
           if (bossVariantForSpawn === 4) G.bossMinionT = mo.phase2 ? rand(1.35, 1.8) : rand(2.1, 2.7);
-          else if (bossVariantForSpawn === 5) G.bossMinionT = mo.phase3 ? rand(1.05, 1.4) : (mo.phase2 ? rand(1.6, 2.0) : rand(2.8, 3.4));
+          else if (bossVariantForSpawn === 7) G.bossMinionT = mo.phase3 ? rand(1.05, 1.4) : (mo.phase2 ? rand(1.6, 2.0) : rand(2.8, 3.4));
+          else if (bossVariantForSpawn === 5 || bossVariantForSpawn === 6) G.bossMinionT = mo.phase2 ? rand(1.8, 2.4) : rand(3.0, 3.8);
           else G.bossMinionT = mo.phase2 ? rand(1.9, 2.6) : rand(3.2, 4.2);
         }
       } else {
@@ -767,6 +776,17 @@
       ctx.fillStyle = '#52344d'; rr(x + 12, y + 48, 12, 28, 6); ctx.fill();
       ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 3, y + 17); ctx.quadraticCurveTo(x + 18, y + 3, x + 33, y + 17); ctx.stroke();
       ctx.fillStyle = '#ffe98a'; circle(x + 7, y + 18, 3); ctx.fill(); circle(x + 29, y + 18, 3); ctx.fill();
+    } else if (style === 'funfair') {
+      // 摩天轮、彩灯和旋转木马剪影，形成游乐园专属路边地标。
+      ctx.fillStyle = 'rgba(48,34,92,0.94)'; rr(x, y + 28, 36, 48, 5); ctx.fill();
+      ctx.strokeStyle = '#ffd45d'; ctx.lineWidth = 2.5; circle(x + 18, y + 19, 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 18, y + 3); ctx.lineTo(x + 18, y + 35); ctx.moveTo(x + 2, y + 19); ctx.lineTo(x + 34, y + 19); ctx.stroke();
+      for (var fi = 0; fi < 4; fi++) { ctx.fillStyle = ['#ff6b81', '#4ecdc4', '#fff0a8', '#a29bfe'][fi]; circle(x + 18 + Math.cos(fi * Math.PI / 2) * 16, y + 19 + Math.sin(fi * Math.PI / 2) * 16, 3.5); ctx.fill(); }
+    } else if (style === 'firefly-valley') {
+      // 山谷树影与漂浮萤火虫，夜色中点点发光。
+      ctx.fillStyle = 'rgba(20,67,65,0.95)'; rr(x, y + 29, 36, 47, 5); ctx.fill();
+      ctx.fillStyle = '#2f8b68'; circle(x + 8, y + 24, 14); ctx.fill(); circle(x + 27, y + 19, 16); ctx.fill();
+      for (var glowIndex = 0; glowIndex < 5; glowIndex++) { ctx.fillStyle = glowIndex % 2 ? '#baff77' : '#fff2a1'; circle(x + 5 + glowIndex * 7, y + 5 + (glowIndex % 2) * 10, 2.8); }
     } else if (style === 'grandma-yard') {
       // 外婆家院墙、木门和西瓜藤，强化终点院落氛围。
       ctx.fillStyle = 'rgba(37,54,54,0.92)';
@@ -1135,8 +1155,8 @@
         drawStar(Math.cos(shieldAngle) * 69, -8 + Math.sin(shieldAngle) * 69, 5, shieldAngle, '#c9fbff');
       }
     }
-    var bossArts = ['monsterBossAlley', 'monsterBossMosquito', 'monsterBossHomework', 'monsterBossTwins', 'monsterBossGeneral', 'monsterBossKing'];
-    var bossArt = bossArts[Math.max(0, Math.min(5, m.variant || 0))];
+    var bossArts = ['monsterBossAlley', 'monsterBossMosquito', 'monsterBossHomework', 'monsterBossTwins', 'monsterBossGeneral', 'monsterBossFunfair', 'monsterBossFirefly', 'monsterBossKing'];
+    var bossArt = bossArts[Math.max(0, Math.min(7, m.variant || 0))];
     if (drawLoadedAsset(bossArt, -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
     // 大灯泡脑袋 + 开关身体
     ctx.fillStyle = '#3a3370'; ellipse(0, 52, 40, 12); ctx.fill(); // 影子（已在外层画，补暗裙）
@@ -1296,25 +1316,25 @@
     drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
     // 章节选择
-    text('六站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
+    text('八站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
     for (var i = 0; i < CHAPTERS.length; i++) {
-      var col = i % 3, row = Math.floor(i / 3);
-      var cx = 26 + col * 128, cy = 592 + row * 52, locked = (i + 1 > S.unlocked);
+      var col = i % 4, row = Math.floor(i / 4);
+      var cx = 10 + col * 101, cy = 592 + row * 48, locked = (i + 1 > S.unlocked);
       ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
-      rr(cx, cy, 112, 46, 11); ctx.fill();
+      rr(cx, cy, 94, 42, 10); ctx.fill();
       var picked = !locked && selectChapter === i;
       ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
       ctx.lineWidth = picked ? 4 : 2; rr(cx, cy, 112, 46, 11); ctx.stroke();
       if (locked) {
-        text('🔒 第' + (i + 1) + '章', cx + 56, cy + 17, 12, '#fff', 'center', true);
-        text('通关解锁', cx + 56, cy + 34, 11, '#d9d4ff', 'center', true);
+        text('🔒 第' + (i + 1) + '章', cx + 47, cy + 15, 12, '#fff', 'center', true);
+        text('通关解锁', cx + 47, cy + 31, 11, '#d9d4ff', 'center', true);
       } else {
-        text('第' + (i + 1) + '章', cx + 56, cy + 12, 11, '#e0641e', 'center', true);
-        text(CHAPTERS[i].name, cx + 56, cy + 27, 14, '#2b2b3a', 'center', true);
-        drawStarsRow(cx + 56, cy + 39, S.stars[String(i)] || 0, 5);
+        text('第' + (i + 1) + '章', cx + 47, cy + 11, 11, '#e0641e', 'center', true);
+        text(CHAPTERS[i].name, cx + 47, cy + 25, 14, '#2b2b3a', 'center', true);
+        drawStarsRow(cx + 47, cy + 36, S.stars[String(i)] || 0, 5);
       }
       if (picked) { ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 2; rr(cx + 3, cy + 3, 106, 40, 8); ctx.stroke(); }
-      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 112, h: 46 });
+      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 94, h: 42 });
     }
 
     // 小车颜色
@@ -1438,21 +1458,23 @@
     }
     var progressX = 68, progressY = 184, progressW = 284;
     ctx.fillStyle = 'rgba(70,65,111,0.18)'; rr(progressX, progressY, progressW, 12, 6); ctx.fill();
-    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 6), 12, 6); ctx.fill();
-    text('💡 点亮 ' + cleared + ' / 6 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
+    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 8), 12, 6); ctx.fill();
+    text('💡 点亮 ' + cleared + ' / 8 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
 
     var mapX = 28, mapY = 222, mapW = 364, mapH = 308;
     if (!drawLoadedAsset('adventureMap', mapX, mapY, mapW, mapH)) {
       drawAdventureMapFallback(mapX, mapY, mapW, mapH);
     }
-    // Six story landmarks follow the winding road from the alley to Grandma's yard.
+    // Eight story landmarks follow the winding road from the alley through the funfair and firefly valley to Grandma's yard.
     var stops = [
       { x: 77, y: 493, icon: '🏮', label: '巷子口' },
       { x: 302, y: 493, icon: '🌳', label: '小公园' },
       { x: 112, y: 408, icon: '🎪', label: '热闹夜市' },
       { x: 309, y: 390, icon: '🌉', label: '河边小桥' },
       { x: 125, y: 307, icon: '🏘️', label: '老街广场' },
-      { x: 309, y: 274, icon: '🍉', label: '外婆家' }
+      { x: 309, y: 274, icon: '🎡', label: '游乐园' },
+      { x: 125, y: 235, icon: '✨', label: '萤火虫谷' },
+      { x: 309, y: 196, icon: '🍉', label: '外婆家' }
     ];
     stops.forEach(function (stop, index) {
       var status = GameRules.chapterMapStatus(index, S.unlocked, S.stars);
@@ -1475,8 +1497,8 @@
       text(status.unlocked ? stop.icon : '🔒', 0, 1, status.unlocked ? 21 : 17, '#ffffff', 'center', true);
       ctx.restore();
 
-      // A compact name ribbon is easier for children to scan than six large cards.
-      var labelWidth = index === 2 || index === 3 || index === 4 ? 94 : 78;
+      // A compact name ribbon keeps all eight adventure stops easy for children to scan.
+      var labelWidth = index === 2 || index === 3 || index === 4 || index === 5 || index === 6 ? 94 : 78;
       ctx.fillStyle = status.completed ? 'rgba(35,130,102,0.94)' : (status.unlocked ? 'rgba(47,58,91,0.88)' : 'rgba(75,72,103,0.78)');
       rr(stop.x - labelWidth / 2, stop.y + 25, labelWidth, 20, 9); ctx.fill();
       text(stop.label, stop.x, stop.y + 35, 11.5, '#ffffff', 'center', true);
@@ -1845,7 +1867,7 @@
       }
       drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
     } else {
-      text('路灯点亮中 ' + lampCount + ' / 6', 210, 574, 15, '#fff4bd', 'center', true);
+      text('路灯点亮中 ' + lampCount + ' / 8', 210, 574, 15, '#fff4bd', 'center', true);
     }
   }
 
@@ -1860,7 +1882,7 @@
     drawStarsRow(210, 326, G.endStars, 17);
     text('得分 ⭐ ' + G.score + '  ·  💡×' + G.lights, 210, 362, 17, '#8a7f72', 'center', false);
     if (G.chapter < CHAPTERS.length - 1) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 20 });
-    else drawButton('next', 70, 390, 280, 54, '🏆 六章毕业！回第 1 章再冒险', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
+    else drawButton('next', 70, 390, 280, 54, '🏆 八站毕业！回第 1 章再冒险', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
     drawButton('again2', 70, 456, 280, 54, '🍉 再来一趟', { color: '#37c978', dark: '#23965a', size: 21 });
     drawButton('homeBtn3', 70, 522, 280, 46, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 19 });
   }

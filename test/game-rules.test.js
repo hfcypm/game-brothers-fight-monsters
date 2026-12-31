@@ -66,10 +66,10 @@ test('pickup selection uses stable probability boundaries', function () {
 
 test('each chapter has a distinct victory story beat and a forward-looking hint', function () {
   var chapters = config.CHAPTERS;
-  assert.equal(chapters.length, 6);
+  assert.equal(chapters.length, 8);
   assert.deepEqual(chapters.map(function (chapter) { return chapter.winTitle; }), [
     '第一盏灯，点亮啦！', '公园灯光恢复啦！', '夜市又热闹起来啦！',
-    '小桥重新亮起来啦！', '老街的灯火全亮啦！', '外婆的西瓜，真甜！'
+    '小桥重新亮起来啦！', '老街的灯火全亮啦！', '游乐园重新闪闪发光！', '山谷里的萤火虫回家啦！', '外婆的西瓜，真甜！'
   ]);
   chapters.forEach(function (chapter) {
     assert.ok(chapter.winIcon);
@@ -80,13 +80,15 @@ test('each chapter has a distinct victory story beat and a forward-looking hint'
   assert.match(chapters[1].nextHint, /夜市街/);
   assert.match(chapters[2].nextHint, /河边小桥/);
   assert.match(chapters[3].nextHint, /老街广场/);
-  assert.match(chapters[4].nextHint, /外婆家/);
-  assert.match(chapters[5].nextHint, /回家吃西瓜/);
+  assert.match(chapters[4].nextHint, /彩灯游乐园/);
+  assert.match(chapters[5].nextHint, /萤火虫山谷/);
+  assert.match(chapters[6].nextHint, /外婆家/);
+  assert.match(chapters[7].nextHint, /回家吃西瓜/);
 });
 
 test('each chapter selects a distinct visual landmark style', function () {
   var styles = config.CHAPTERS.map(function (chapter) { return chapter.sceneStyle; });
-  assert.deepEqual(styles, ['alley', 'park', 'night-market', 'riverside', 'old-town', 'grandma-yard']);
+  assert.deepEqual(styles, ['alley', 'park', 'night-market', 'riverside', 'old-town', 'funfair', 'firefly-valley', 'grandma-yard']);
 });
 
 test('adventure map marks locked, unlocked, and completed chapter stops', function () {
@@ -104,5 +106,11 @@ test('adventure map marks locked, unlocked, and completed chapter stops', functi
   });
   assert.deepEqual(rules.chapterMapStatus(5, 99, { '5': 9 }), {
     unlocked: true, completed: true, stars: 3
+  });
+  assert.deepEqual(rules.chapterMapStatus(7, 99, { '7': 2 }), {
+    unlocked: true, completed: true, stars: 2
+  });
+  assert.deepEqual(rules.chapterMapStatus(7, 6, {}), {
+    unlocked: false, completed: false, stars: 0
   });
 });
