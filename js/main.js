@@ -220,6 +220,8 @@
   /* ================= 5. 运行时状态 ================= */
   var ST_MENU = 'menu', ST_PLAY = 'playing', ST_PAUSE = 'pause', ST_OVER = 'over', ST_WIN = 'win';
   var G = GameSession.createInitialState(FAIL_TITLES[0]);
+  // The first menu render happens before setMenu(); initialize its selected chapter here.
+  var selectChapter = clamp(S.unlocked - 1, 0, CHAPTERS.length - 1);
   var bike = { x: 210, y: 610, tx: 210, ty: 610, lean: 0, shotT: 0, pedal: 0 };
   var monsters = [], bullets = [], particles = [], pickups = [], manholes = [], floats = [];
   var impactEffects = [];
@@ -238,7 +240,7 @@
   var buttons = [];
   var input = InputManager.create();
 
-  function ch() { return CHAPTERS[G.chapter]; }
+  function ch() { return GameConfig.getChapter(G.chapter); }
 
   /* ================= 6. 流程控制 ================= */
   function setMenu() {
@@ -590,7 +592,7 @@
   function drawChapterLandmark(chapterIndex, idx, y) {
     var left = (idx % 2 === 0);
     var x = left ? 4 : DESIGN_W - 44;
-    var style = CHAPTERS[chapterIndex].sceneStyle;
+    var style = GameConfig.getChapter(chapterIndex).sceneStyle;
     ctx.save();
     if (style === 'night-market') {
       // 夜市摊棚、彩色棚布与暖色灯笼：只占两侧人行道。
@@ -644,7 +646,7 @@
 
   function drawBackground() {
     var sceneChapter = G.state === ST_MENU ? selectChapter : G.chapter;
-    var c = CHAPTERS[sceneChapter] || ch();
+    var c = GameConfig.getChapter(sceneChapter);
     var grad = ctx.createLinearGradient(0, 0, 0, DESIGN_H);
     if (G.state === ST_MENU) { grad.addColorStop(0, '#2a2a6e'); grad.addColorStop(0.55, '#232257'); grad.addColorStop(1, '#1b1b42'); }
     else { grad.addColorStop(0, c.bg); grad.addColorStop(1, '#161233'); }
