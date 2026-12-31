@@ -10,6 +10,7 @@
 - `monster-gulu.svg`：咕噜怪静态角色图，作为兼容回退。
 - `monster-gulu-sheet.svg`：咕噜怪 4 帧横向 SVG Sprite Sheet（待微信真机验证）。
 - `monster-boss.svg`：熄灯大王独立角色图。
+- `monster-homework.svg`：作业怪独立角色图；图片未加载时继续使用 Canvas 动态绘制。
 
 ## 接入原则
 - 资源由 `js/platform/assets.js` 统一加载，避免在游戏循环中反复创建 Image。
