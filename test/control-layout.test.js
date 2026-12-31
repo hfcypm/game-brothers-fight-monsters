@@ -10,9 +10,10 @@ test('keeps the driving joystick on the right and shooting zone on the left', fu
   assert.ok(ControlLayout.SHOOT.x < ControlLayout.SHOOT_ZONE_WIDTH);
   assert.ok(ControlLayout.SHOOT.radius >= 60);
   assert.ok(ControlLayout.SHOOT.hitRadius >= ControlLayout.SHOOT.radius);
-  const skillDx = ControlLayout.SHOOT.x - ControlLayout.SKILL.x;
-  const skillDy = ControlLayout.SHOOT.y - ControlLayout.SKILL.y;
-  assert.ok(Math.hypot(skillDx, skillDy) > ControlLayout.SHOOT.hitRadius + ControlLayout.SKILL.radius);
+  assert.equal(ControlLayout.SHOOT.x, ControlLayout.SKILL.x);
+  assert.ok(ControlLayout.SKILL.y < ControlLayout.SHOOT.y);
+  const skillGap = ControlLayout.SHOOT.y - ControlLayout.SKILL.y;
+  assert.ok(skillGap > ControlLayout.SHOOT.radius + ControlLayout.SKILL.radius);
 });
 
 test('keeps the skill button outside the joystick touch radius', function () {
@@ -22,8 +23,13 @@ test('keeps the skill button outside the joystick touch radius', function () {
   assert.ok(distance > ControlLayout.SKILL.radius + ControlLayout.JOYSTICK.hitRadius);
 });
 
-test('keeps the joystick lower and farther right than the rider play area', function () {
-  assert.ok(ControlLayout.JOYSTICK.y >= 620);
+test('aligns the shooting circle and joystick on one horizontal line', function () {
+  assert.equal(ControlLayout.JOYSTICK.y, ControlLayout.SHOOT.y);
+  assert.ok(ControlLayout.SHOOT.y + ControlLayout.SHOOT.radius <= 700);
+  assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
+});
+
+test('keeps the joystick farther right than the rider play area', function () {
   assert.ok(ControlLayout.JOYSTICK.x >= 340);
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
   assert.ok(ControlLayout.JOYSTICK.x + ControlLayout.JOYSTICK.radius <= 420);
