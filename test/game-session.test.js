@@ -11,6 +11,7 @@ test('initial session starts at menu with clean run state', function () {
   assert.equal(state.hearts, 3);
   assert.equal(state.progress, 0.35);
   assert.equal(state.failTitle, '失败标题');
+  assert.equal(state.finishHintShown, false);
 });
 
 test('starting a run resets run-scoped values and preserves app clock', function () {
@@ -20,6 +21,7 @@ test('starting a run resets run-scoped values and preserves app clock', function
   initial.score = 900;
   initial.shieldT = 4;
   initial.overlay = 'help';
+  initial.finishHintShown = true;
 
   var next = session.startRun(initial, 2, 'dual', 3);
   assert.notEqual(next, initial);
@@ -34,6 +36,7 @@ test('starting a run resets run-scoped values and preserves app clock', function
   assert.equal(next.overlay, null);
   assert.equal(next.bossMinionT, 3);
   assert.equal(next.hintT, 6);
+  assert.equal(next.finishHintShown, false);
   assert.equal(initial.score, 900);
   assert.equal(initial.overlay, 'help');
 });
