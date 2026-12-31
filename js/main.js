@@ -284,8 +284,8 @@
     journey = {
       active: true,
       elapsed: 0,
-      from: Math.min(G.chapter, CHAPTERS.length - 2),
-      to: Math.min(G.chapter + 1, CHAPTERS.length - 1),
+      from: G.chapter === CHAPTERS.length - 1 ? G.chapter : G.chapter,
+      to: G.chapter === CHAPTERS.length - 1 ? G.chapter : G.chapter + 1,
       final: G.chapter === CHAPTERS.length - 1
     };
     selectChapter = clamp(S.unlocked - 1, 0, CHAPTERS.length - 1);
@@ -1767,7 +1767,7 @@
     // Map controls are decorative during this story sequence; only journey actions are interactive.
     buttons = [];
     var pose = JourneySystem.pose(journey.from, journey.to, journey.elapsed);
-    var lampCount = JourneySystem.litLampCount(journey.elapsed);
+    var lampCount = JourneySystem.litLampCount(journey.elapsed, journey.from);
     var lampPositions = [
       { x: 180, y: 463 }, { x: 225, y: 443 }, { x: 192, y: 416 },
       { x: 226, y: 392 }, { x: 202, y: 365 }, { x: 250, y: 338 }
