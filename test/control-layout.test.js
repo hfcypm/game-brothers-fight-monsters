@@ -8,7 +8,9 @@ test('keeps the driving joystick on the left and shooting zone on the right', fu
   assert.ok(ControlLayout.JOYSTICK.x < ControlLayout.SHOOT_ZONE_WIDTH);
   assert.ok(ControlLayout.SHOOT_HINT.x > ControlLayout.SHOOT_ZONE_WIDTH);
   assert.ok(ControlLayout.SHOOT.x > ControlLayout.SHOOT_ZONE_WIDTH);
-  assert.equal(ControlLayout.SHOOT.radius, ControlLayout.JOYSTICK.radius);\n  assert.ok(ControlLayout.SHOOT.radius >= 60);
+  assert.equal(ControlLayout.SHOOT.radius, ControlLayout.JOYSTICK.radius);
+  assert.ok(ControlLayout.SHOOT.radius >= 60);
+  assert.equal(ControlLayout.SHOOT.hitRadius, ControlLayout.JOYSTICK.hitRadius);
   assert.ok(ControlLayout.SHOOT.hitRadius >= ControlLayout.SHOOT.radius);
   assert.equal(ControlLayout.JOYSTICK.x, ControlLayout.SKILL.x);
   assert.ok(ControlLayout.SKILL.y < ControlLayout.JOYSTICK.y);
@@ -30,7 +32,8 @@ test('aligns the shooting circle and joystick on one horizontal line', function 
 });
 
 test('keeps both control circles inside the play area', function () {
-  assert.ok(ControlLayout.JOYSTICK.x >= ControlLayout.JOYSTICK.radius);\n  assert.ok(ControlLayout.SHOOT.x + ControlLayout.SHOOT.radius <= 420);
+  assert.ok(ControlLayout.JOYSTICK.x >= ControlLayout.JOYSTICK.radius);
+  assert.ok(ControlLayout.SHOOT.x + ControlLayout.SHOOT.radius <= 420);
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
   assert.ok(ControlLayout.JOYSTICK.x + ControlLayout.JOYSTICK.radius <= 420);
 });
