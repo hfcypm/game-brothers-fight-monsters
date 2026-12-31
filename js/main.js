@@ -1,0 +1,1368 @@
+/*
+ * 《小兄弟骑车打怪》BrothersFightMonsters
+ * 一台手机、哥俩同屏的儿童向打怪小游戏（微信小游戏 + 网页预览共用同一份代码）
+ *
+ * 简化版设计（v1 可玩原型）：
+ * - 一局约 35~50 秒：拖小车躲怪 + 点怪怪打怪，3 秒上手
+ * - 单人：一根手指交替「拖车 / 点怪」；双人：左手拖车（哥哥）、右手点怪（弟弟）
+ * - 3 章（巷子口 / 夜市街 / 外婆家）、3 种萌怪 + 1 个 Boss、3 种拾取物、1 个合体大招
+ * - 打倒怪怪点亮路灯，进度条一路追光到外婆家；3 颗爱心，撞怪/井盖扣 1 颗
+ */
+(function () {
+  'use strict';
+
+  /* ================= 1. 环境适配：微信小游戏 / 网页 ================= */
+  var isWX = (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function');
+  var DESIGN_W = 420, DESIGN_H = 740;
+
+  var canvas = null, ctx = null;
+  var viewW = DESIGN_W, viewH = DESIGN_H, dpr = 1;
+  var scaleF = 1, offX = 0, offY = 0;
+
+  function resize() {
+    if (isWX) {
+      var info = null;
+      try { info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()); } catch (e) { info = null; }
+      if (info) { viewW = info.windowWidth || DESIGN_W; viewH = info.windowHeight || DESIGN_H; dpr = Math.min(info.pixelRatio || 1, 2); }
+      if (canvas.width !== Math.round(viewW * dpr)) { canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr); }
+    } else {
+      viewW = window.innerWidth; viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
+    }
+    scaleF = Math.min(viewW / DESIGN_W, viewH / DESIGN_H);
+    offX = (viewW - DESIGN_W * scaleF) / 2;
+    offY = (viewH - DESIGN_H * scaleF) / 2;
+  }
+
+  if (isWX) {
+    canvas = wx.createCanvas();
+    ctx = canvas.getContext('2d');
+    resize();
+    if (wx.onWindowResize) wx.onWindowResize(resize);
+  } else {
+    canvas = document.getElementById('game');
+    ctx = canvas.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+  }
+
+  /* 本地存档：网页 localStorage / 微信 wx 存储 */
+  var store = {
+    get: function (key, def) {
+      try {
+        var raw = isWX ? wx.getStorageSync(key) : window.localStorage.getItem(key);
+        if (raw === '' || raw == null) return def;
+        return JSON.parse(raw);
+      } catch (e) { return def; }
+    },
+    set: function (key, val) {
+      try {
+        if (isWX) wx.setStorageSync(key, JSON.stringify(val));
+        else window.localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) { /* 存不下也别崩，继续玩 */ }
+    }
+  };
+
+  /* ================= 2. 小工具 ================= */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function irand(a, b) { return Math.floor(rand(a, b + 1)); }
+  function dist2(x1, y1, x2, y2) { var dx = x1 - x2, dy = y1 - y2; return dx * dx + dy * dy; }
+
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+  function ellipse(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+
+  var FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif';
+  function text(str, x, y, size, color, align, bold) {
+    ctx.font = (bold === false ? '' : '700 ') + size + 'px ' + FONT;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y);
+  }
+  function textStroke(str, x, y, size, fill, stroke, lw) {
+    ctx.font = '900 ' + size + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = lw || Math.max(4, size / 7);
+    ctx.strokeStyle = stroke; ctx.lineJoin = 'round';
+    ctx.strokeText(str, x, y);
+    ctx.fillStyle = fill; ctx.fillText(str, x, y);
+  }
+
+  function drawStar(x, y, r, rot, color) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rad = (i % 2 === 0) ? r : r * 0.45;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      var px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+  }
+
+  /* ================= 3. 音效：WebAudio 现场合成，无外部音频文件 ================= */
+  var audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (audioCtx) { if (audioCtx.resume) { try { audioCtx.resume(); } catch (e) {} } return; }
+    try {
+      if (isWX) audioCtx = wx.createWebAudioContext && wx.createWebAudioContext();
+      else { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    } catch (e) { audioCtx = null; }
+  }
+  function tone(freq, dur, type, vol, slideTo, delay) {
+    if (!audioCtx || muted) return;
+    try {
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+      g.gain.setValueAtTime(vol || 0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  var sfx = {
+    click: function () { tone(660, 0.08, 'sine', 0.10, 880); },
+    shoot: function () { tone(rand(650, 780), 0.09, 'square', 0.05, 260); },
+    pop: function () { tone(420, 0.14, 'sine', 0.16, 980); tone(880, 0.10, 'sine', 0.10, 1320, 0.03); },
+    hurt: function () { tone(200, 0.25, 'sawtooth', 0.12, 70); },
+    pickup: function () { tone(880, 0.10, 'sine', 0.12); tone(1174, 0.16, 'sine', 0.12, null, 0.07); },
+    bell: function () { tone(1568, 0.18, 'sine', 0.14); tone(2093, 0.22, 'sine', 0.12, null, 0.09); tone(1568, 0.18, 'sine', 0.12, null, 0.20); },
+    power: function () { tone(523, 0.14, 'triangle', 0.14); tone(659, 0.14, 'triangle', 0.14, null, 0.1); tone(784, 0.22, 'triangle', 0.16, null, 0.2); },
+    cheer: function () { [523, 659, 784, 1046, 784, 1046].forEach(function (f, i) { tone(f, 0.20, 'triangle', 0.13, null, i * 0.11); }); },
+    sad: function () { tone(392, 0.2, 'triangle', 0.11); tone(330, 0.2, 'triangle', 0.11, null, 0.16); tone(262, 0.34, 'triangle', 0.11, null, 0.32); }
+  };
+
+  /* ================= 4. 游戏数据 ================= */
+  var CHAPTERS = [
+    { name: '巷子口', sub: '第一盏灯亮了，出发！', duration: 34, spawn: 1.15, speed: 0.95, boss: false, bg: '#232257' },
+    { name: '夜市街', sub: '烤串摊的灯泡也在发光！', duration: 40, spawn: 0.90, speed: 1.12, boss: false, bg: '#2b1d4e' },
+    { name: '外婆家', sub: '熄灯大王守着最后一盏灯！', duration: 48, spawn: 0.80, speed: 1.22, boss: true, bg: '#1c1a45' }
+  ];
+  var FAIL_TITLES = ['翻车了！', '哥，我还没打够！', '车可以倒，兄弟不能散。', '咕噜怪：嘿嘿，光归我了。'];
+  var SHARE_TITLES = [
+    '我跟我兄弟骑车打了一路怪，你敢来吗？',
+    '一台手机两个人，能撑过第几关？',
+    '我兄弟被打趴了，你来替我打！',
+    '兄弟齐心，路灯全亮——你俩行不行？',
+    '别划走，就一局，30 秒。',
+    '这条街的灯，就靠哥俩了。'
+  ];
+  var PRAISE = ['啪——中了！', '好准！', '小豆真厉害！', '灯亮啦！', '哥俩配合得真好！'];
+  var BIKE_COLORS = ['#ff5a4e', '#3aa0ff', '#37c978', '#ffb020'];
+
+  var save = store.get('brothersFightMonsters_v1', null) || {};
+  var S = {
+    best: save.best || 0,
+    unlocked: clamp(save.unlocked || 1, 1, 3),
+    stars: save.stars || {},
+    wins: save.wins || 0,
+    bikeColor: save.bikeColor || 0,
+    muted: !!save.muted,
+    scores: save.scores || []
+  };
+  muted = S.muted;
+  function persist() {
+    store.set('brothersFightMonsters_v1', {
+      best: S.best, unlocked: S.unlocked, stars: S.stars,
+      wins: S.wins, bikeColor: S.bikeColor, muted: S.muted, scores: S.scores
+    });
+  }
+
+  /* ================= 5. 运行时状态 ================= */
+  var ST_MENU = 'menu', ST_PLAY = 'playing', ST_PAUSE = 'pause', ST_OVER = 'over', ST_WIN = 'win';
+  var G = {
+    state: ST_MENU, time: 0, scroll: 0,
+    chapter: 0, mode: 'single',            // single | dual（双人同屏）
+    progress: 0.35, runT: 0, hearts: 3, score: 0, bestCombo: 0,
+    combo: 0, comboT: 0, energy: 0, lights: 0,
+    spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shakeT: 0, flashT: 0,
+    bossSpawned: false, bossAlive: false, bossMinionT: 0, boss: null,
+    reviveUsed: false, failTitle: FAIL_TITLES[0], endStars: 0,
+    overlay: null,                          // help | board
+    hintT: 0
+  };
+  var bike = { x: 210, y: 610, tx: 210, ty: 610, lean: 0, shotT: 0, pedal: 0 };
+  var monsters = [], bullets = [], particles = [], pickups = [], manholes = [], floats = [];
+  var starsBg = [];
+  for (var si = 0; si < 46; si++) starsBg.push({ x: rand(8, DESIGN_W - 8), y: rand(4, 330), r: rand(1, 2.2), p: rand(0, 6.28) });
+
+  var buttons = [];
+  var bikeTouchId = null, bikeTouchOff = { x: 0, y: 0 };
+  var keys = {};
+
+  function ch() { return CHAPTERS[G.chapter]; }
+
+  /* ================= 6. 流程控制 ================= */
+  function setMenu() {
+    G.state = ST_MENU; G.overlay = null;
+    selectChapter = clamp(S.unlocked - 1, 0, 2);
+    monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
+    G.boss = null; G.bossAlive = false;
+    bike.x = bike.tx = 210; bike.y = bike.ty = 430; bike.lean = 0;
+    G.progress = 0.35;
+  }
+  function startRun(chapterIdx, mode) {
+    G.chapter = clamp(chapterIdx, 0, 2);
+    G.mode = mode || 'single';
+    G.state = ST_PLAY; G.overlay = null;
+    G.progress = 0; G.runT = 0; G.hearts = 3; G.score = 0;
+    G.combo = 0; G.comboT = 0; G.bestCombo = 0; G.energy = 0; G.lights = 0;
+    G.spawnT = 0.6; G.shootCd = 0; G.rapidT = 0; G.invT = 0; G.shakeT = 0; G.flashT = 0;
+    G.bossSpawned = false; G.bossAlive = false; G.boss = null; G.bossMinionT = 3;
+    G.reviveUsed = false; G.hintT = 6;
+    monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
+    bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
+    bikeTouchId = null;
+    addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
+    addFloat(210, 292, ch().sub, '#ffffff', 17, 1.9);
+    sfx.bell();
+  }
+  function recordScore() {
+    S.scores.push({ score: G.score, ch: G.chapter + 1, dist: Math.round(G.progress * 100) });
+    S.scores.sort(function (a, b) { return b.score - a.score; });
+    S.scores = S.scores.slice(0, 5);
+    if (G.score > S.best) S.best = G.score;
+  }
+  function winRun() {
+    if (G.state !== ST_PLAY) return;
+    G.state = ST_WIN;
+    G.endStars = G.hearts >= 3 ? 3 : (G.hearts === 2 ? 2 : 1);
+    var key = String(G.chapter);
+    if (!S.stars[key] || G.endStars > S.stars[key]) S.stars[key] = G.endStars;
+    S.unlocked = Math.max(S.unlocked, Math.min(3, G.chapter + 2));
+    S.wins++;
+    recordScore(); persist();
+    sfx.cheer(); sfx.bell();
+    for (var i = 0; i < 46; i++) spawnConfetti();
+  }
+  function failRun() {
+    if (G.state !== ST_PLAY) return;
+    G.state = ST_OVER;
+    G.failTitle = FAIL_TITLES[irand(0, FAIL_TITLES.length - 1)];
+    recordScore(); persist();
+    sfx.sad();
+  }
+  function revive() {
+    G.reviveUsed = true;
+    G.state = ST_PLAY;
+    G.hearts = 2; G.invT = 2; G.combo = 0;
+    G.progress = Math.max(0, G.progress - 0.08);
+    monsters = monsters.filter(function (m) { return m.type === 'boss'; });
+    manholes = []; bullets = [];
+    addFloat(210, 330, '满血复活！继续追光！', '#7dff8a', 26, 1.6);
+    sfx.power();
+  }
+  function shareGame(title) {
+    title = title || SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)];
+    if (isWX && wx.shareAppMessage) {
+      try { wx.shareAppMessage({ title: title }); } catch (e) {}
+    } else if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: '小兄弟骑车打怪', text: title }).catch(function () {});
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(title).catch(function () {});
+      addFloat(210, 360, '口令已复制，粘贴给兄弟吧！', '#ffd93b', 18, 1.8);
+    }
+    return title;
+  }
+  function useSkill() {
+    if (G.state !== ST_PLAY || G.energy < 100) { if (G.state === ST_PLAY) addFloat(bike.x, bike.y - 90, '爱心能量还差一点点…', '#ffb3c8', 15, 0.9); return; }
+    G.energy = 0; G.flashT = 0.45; G.shakeT = 0.25;
+    sfx.bell(); setTimeout(function () { sfx.power(); }, 120);
+    var killed = 0;
+    monsters.forEach(function (m) {
+      if (m.type === 'boss') { damageMonster(m, 99); }
+      else { killMonster(m, true); killed++; }
+    });
+    manholes = [];
+    G.lights += 3 + killed;
+    addFloat(210, 300, '兄弟同心！路灯全亮！', '#ffd93b', 30, 1.8);
+    burst(210, 360, 26, '#ffd93b');
+  }
+
+  /* ================= 7. 生成与战斗 ================= */
+  function addFloat(x, y, str, color, size, life) {
+    floats.push({ x: x, y: y, str: str, color: color, size: size || 18, t: 0, life: life || 1.1 });
+  }
+  function burst(x, y, n, color) {
+    for (var i = 0; i < n; i++) {
+      particles.push({
+        x: x, y: y, vx: rand(-170, 170), vy: rand(-190, 60),
+        r: rand(2.5, 5.5), t: 0, life: rand(0.35, 0.8), color: color, star: Math.random() < 0.5, rot: rand(0, 6.28)
+      });
+    }
+  }
+  function spawnConfetti() {
+    var colors = ['#ffd93b', '#ff6b81', '#4ecdc4', '#7dff8a', '#ff9f43', '#a29bfe'];
+    particles.push({
+      x: rand(30, DESIGN_W - 30), y: rand(-20, 120), vx: rand(-40, 40), vy: rand(60, 170),
+      r: rand(3, 6), t: 0, life: rand(1.2, 2.4), color: colors[irand(0, colors.length - 1)], star: Math.random() < 0.4, rot: rand(0, 6.28)
+    });
+  }
+  function spawnMonster() {
+    var roll = Math.random(), type = 'gulu';
+    if (G.chapter === 1) { type = roll < 0.55 ? 'gulu' : (roll < 0.85 ? 'mosquito' : 'homework'); }
+    else if (G.chapter === 2) { type = roll < 0.45 ? 'gulu' : (roll < 0.72 ? 'mosquito' : 'homework'); }
+    else if (G.runT > 9 && roll < 0.22) type = 'mosquito';
+    var hp = type === 'homework' ? 2 : 1;
+    monsters.push({
+      type: type, hp: hp, maxHp: hp,
+      x: rand(85, 335), y: -46,
+      r: type === 'homework' ? 34 : (type === 'mosquito' ? 25 : 31),
+      vy: rand(105, 145) * ch().speed * (type === 'mosquito' ? 1.25 : 1),
+      seed: rand(0, 100), t: 0, flash: 0, wob: rand(0, 6.28)
+    });
+  }
+  function spawnBoss() {
+    var b = {
+      type: 'boss', hp: 14, maxHp: 14,
+      x: 210, y: -70, r: 58, vy: 55, seed: 7, t: 0, flash: 0, wob: 0, entered: false
+    };
+    monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
+    addFloat(210, 210, '熄灯大王来啦！使劲点它！', '#ff9f43', 24, 2.0);
+    tone(140, 0.5, 'sawtooth', 0.10, 60);
+  }
+  function spawnPickup() {
+    var roll = Math.random();
+    var kind = roll < 0.42 ? 'star' : (roll < 0.74 ? 'melon' : 'latiao');
+    pickups.push({ kind: kind, x: rand(85, 335), y: -34, r: 21, vy: 148, t: 0, seed: rand(0, 6.28) });
+  }
+  function spawnManhole() {
+    manholes.push({ x: rand(90, 330), y: -36, r: 27, vy: 148, t: 0 });
+  }
+
+  function shootAt(tx, ty) {
+    if (G.state !== ST_PLAY) return;
+    if (G.shootCd > 0) return;
+    G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
+    var sx = bike.x + 26, sy = bike.y - 14;
+    var baseA = Math.atan2(ty - sy, tx - sx);
+    var offsets = G.rapidT > 0 ? [-0.16, 0, 0.16] : [0];
+    for (var i = 0; i < offsets.length; i++) {
+      var a = baseA + offsets[i];
+      bullets.push({ x: sx, y: sy, vx: Math.cos(a) * 920, vy: Math.sin(a) * 920, t: 0, life: 0.85 });
+    }
+    bike.shotT = 0.16;
+    sfx.shoot();
+  }
+  function nearestMonster() {
+    var best = null, bd = 1e12;
+    for (var i = 0; i < monsters.length; i++) {
+      var m = monsters[i];
+      var d = dist2(bike.x, bike.y, m.x, m.y);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+
+  function killMonster(m, bySkill) {
+    m.dead = true;
+    G.lights++;
+    G.energy = clamp(G.energy + (bySkill ? 4 : 13), 0, 100);
+    G.combo++; G.comboT = 2.0;
+    if (G.combo > G.bestCombo) G.bestCombo = G.combo;
+    var gain = 10 + Math.floor(G.combo / 5) * 5 + (m.type === 'homework' ? 10 : 0);
+    G.score += gain;
+    burst(m.x, m.y, m.type === 'boss' ? 42 : 14, m.type === 'boss' ? '#ffd93b' : '#ffe98a');
+    drawStarBurst(m.x, m.y);
+    sfx.pop();
+    if (G.combo > 0 && G.combo % 8 === 0) {
+      addFloat(210, 250, '连中 ' + G.combo + ' 下！' + PRAISE[irand(0, PRAISE.length - 1)], '#ffd93b', 24, 1.4);
+      sfx.power();
+    } else if (Math.random() < 0.22) {
+      addFloat(m.x, m.y - 34, PRAISE[irand(0, PRAISE.length - 1)], '#ffffff', 16, 0.9);
+    }
+    if (m.type === 'boss') {
+      G.bossAlive = false; G.boss = null;
+      G.progress = 1;
+      burst(m.x, m.y, 30, '#7dff8a');
+      sfx.bell();
+    }
+  }
+  function drawStarBurst(x, y) {
+    for (var i = 0; i < 3; i++) {
+      particles.push({ x: x + rand(-16, 16), y: y + rand(-12, 12), vx: rand(-50, 50), vy: rand(-90, -20), r: rand(5, 8), t: 0, life: rand(0.4, 0.7), color: '#ffd93b', star: true, rot: rand(0, 6.28) });
+    }
+  }
+  function damageMonster(m, dmg) {
+    m.hp -= dmg; m.flash = 0.12;
+    if (m.hp <= 0) killMonster(m, false);
+    else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
+  }
+  function hurt(reason) {
+    if (G.invT > 0 || G.state !== ST_PLAY) return;
+    G.hearts--; G.invT = 1.6; G.shakeT = 0.35; G.flashT = 0.25; G.combo = 0;
+    sfx.hurt();
+    burst(bike.x, bike.y - 10, 12, '#ff8fa3');
+    if (reason === 'manhole') addFloat(bike.x, bike.y - 85, '哎呀！井盖怪绊车了！', '#ffb3c8', 19, 1.3);
+    else addFloat(bike.x, bike.y - 85, '哎呀！撞到怪怪了！', '#ffb3c8', 19, 1.3);
+    if (G.hearts <= 0) failRun();
+  }
+
+  /* ================= 8. 更新 ================= */
+  function update(dt) {
+    G.time += dt;
+    if (G.state === ST_PLAY) updatePlay(dt);
+    else if (G.state === ST_WIN && Math.random() < dt * 6) spawnConfetti();
+
+    // 粒子与浮字在所有状态推进（菜单/结算也有动效）
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i]; p.t += dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.rot += dt * 3;
+      if (p.t >= p.life) particles.splice(i, 1);
+    }
+    for (var j = floats.length - 1; j >= 0; j--) {
+      var f = floats[j]; f.t += dt; f.y -= 26 * dt;
+      if (f.t >= f.life) floats.splice(j, 1);
+    }
+    if (G.shakeT > 0) G.shakeT -= dt;
+    if (G.flashT > 0) G.flashT -= dt;
+    bike.pedal += dt * (G.state === ST_PLAY ? 9 : 4);
+    bike.shotT = Math.max(0, bike.shotT - dt);
+  }
+
+  function updatePlay(dt) {
+    var c = ch();
+    G.runT += dt;
+    G.hintT = Math.max(0, G.hintT - dt);
+    G.shootCd = Math.max(0, G.shootCd - dt);
+    G.rapidT = Math.max(0, G.rapidT - dt);
+    G.invT = Math.max(0, G.invT - dt);
+    G.comboT -= dt;
+    if (G.comboT <= 0) G.combo = 0;
+
+    // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
+    G.progress += dt / c.duration;
+    if (c.boss && G.bossSpawned && G.bossAlive) G.progress = Math.min(G.progress, 0.93);
+    if (G.progress >= 1 && !G.bossAlive) { winRun(); return; }
+    G.scroll += dt * 150;
+
+    // 章三进度到达 62% 召唤 Boss
+    if (c.boss && !G.bossSpawned && G.progress >= 0.62) spawnBoss();
+
+    // 键盘（电脑预览）：方向键/WASD 移动，空格自动瞄准最近怪怪
+    var kb = (keys['arrowleft'] || keys['a'] ? -1 : 0) + (keys['arrowright'] || keys['d'] ? 1 : 0);
+    var kbY = (keys['arrowup'] || keys['w'] ? -1 : 0) + (keys['arrowdown'] || keys['s'] ? 1 : 0);
+    if (kb || kbY) { bike.tx = clamp(bike.tx + kb * 340 * dt, 72, 348); bike.ty = clamp(bike.ty + kbY * 340 * dt, 360, 688); }
+    if (keys[' '] || keys['space']) { var nm = nearestMonster(); if (nm) shootAt(nm.x, nm.y); }
+
+    // 小车平滑跟随 + 侧倾
+    var px = bike.x, py = bike.y;
+    bike.x = lerp(bike.x, bike.tx, Math.min(1, dt * 14));
+    bike.y = lerp(bike.y, bike.ty, Math.min(1, dt * 14));
+    bike.lean = lerp(bike.lean, clamp((bike.x - px) * 0.10, -0.28, 0.28), Math.min(1, dt * 8));
+
+    // 生成怪怪 / 拾取物 / 井盖
+    G.spawnT -= dt;
+    if (G.spawnT <= 0) {
+      spawnMonster();
+      G.spawnT = c.spawn * rand(0.8, 1.2) * (G.runT < 4 ? 1.5 : 1);
+    }
+    if (Math.random() < dt * 0.16) spawnPickup();
+    if (G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
+
+    // 子弹
+    for (var i = bullets.length - 1; i >= 0; i--) {
+      var b = bullets[i]; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      var hit = false;
+      for (var j = monsters.length - 1; j >= 0; j--) {
+        var m = monsters[j];
+        if (m.dead) continue;
+        var rr2 = m.r + 9;
+        if (dist2(b.x, b.y, m.x, m.y) < rr2 * rr2) { damageMonster(m, 1); hit = true; break; }
+      }
+      if (hit || b.t > b.life || b.x < -20 || b.x > DESIGN_W + 20 || b.y < -30 || b.y > DESIGN_H + 30) {
+        if (!hit) burst(b.x, b.y, 2, '#d9c9a3');
+        bullets.splice(i, 1);
+      }
+    }
+
+    // 怪怪
+    for (var k = monsters.length - 1; k >= 0; k--) {
+      var mo = monsters[k];
+      mo.t += dt; mo.flash = Math.max(0, mo.flash - dt);
+      if (mo.type === 'boss') {
+        if (!mo.entered) { mo.y += mo.vy * dt; if (mo.y >= 148) mo.entered = true; }
+        else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
+        G.bossMinionT -= dt;
+        if (mo.entered && G.bossMinionT <= 0) { spawnMonster(); G.bossMinionT = rand(3.2, 4.2); }
+      } else {
+        mo.y += mo.vy * dt;
+        mo.x += Math.sin(mo.t * 2.2 + mo.wob) * (mo.type === 'mosquito' ? 95 : 36) * dt;
+        if (mo.type === 'mosquito') mo.x += Math.sin(mo.t * 9 + mo.wob) * 60 * dt;
+        mo.x = clamp(mo.x, 55, 365);
+      }
+      // 撞上小车
+      var hitR = mo.r * 0.72 + 24;
+      if (dist2(mo.x, mo.y, bike.x, bike.y - 6) < hitR * hitR) {
+        if (mo.type !== 'boss') { mo.dead = true; burst(mo.x, mo.y, 10, '#ffb3c8'); }
+        hurt('monster');
+      }
+      if (mo.dead || mo.y > DESIGN_H + 60) monsters.splice(k, 1);
+    }
+
+    // 拾取物
+    for (var u = pickups.length - 1; u >= 0; u--) {
+      var pk = pickups[u]; pk.t += dt; pk.y += pk.vy * dt;
+      if (dist2(pk.x, pk.y, bike.x, bike.y - 4) < 46 * 46) {
+        applyPickup(pk.kind, pk.x, pk.y);
+        pickups.splice(u, 1); continue;
+      }
+      if (pk.y > DESIGN_H + 40) pickups.splice(u, 1);
+    }
+
+    // 井盖怪
+    for (var v = manholes.length - 1; v >= 0; v--) {
+      var mh = manholes[v]; mh.t += dt; mh.y += mh.vy * dt;
+      if (dist2(mh.x, mh.y, bike.x, bike.y + 16) < 34 * 34) hurt('manhole');
+      if (mh.y > DESIGN_H + 50) manholes.splice(v, 1);
+    }
+  }
+
+  function applyPickup(kind, x, y) {
+    sfx.pickup(); G.energy = clamp(G.energy + 10, 0, 100);
+    if (kind === 'star') { G.score += 25; G.lights += 2; addFloat(x, y - 26, '光！+25', '#ffd93b', 19, 1.0); burst(x, y, 10, '#ffd93b'); }
+    else if (kind === 'melon') {
+      if (G.hearts < 3) { G.hearts++; addFloat(x, y - 26, '西瓜！+1 颗爱心', '#7dff8a', 20, 1.2); }
+      else { G.score += 50; addFloat(x, y - 26, '西瓜真甜！+50', '#7dff8a', 20, 1.2); }
+      burst(x, y, 12, '#ff8fa3');
+    } else if (kind === 'latiao') {
+      G.rapidT = 5; addFloat(x, y - 26, '辣条暴走！点得更快！', '#ff9f43', 20, 1.3); burst(x, y, 12, '#ff9f43');
+    }
+  }
+
+  /* ================= 9. 绘制：背景 ================= */
+  function drawBackground() {
+    var c = ch();
+    var grad = ctx.createLinearGradient(0, 0, 0, DESIGN_H);
+    if (G.state === ST_MENU) { grad.addColorStop(0, '#2a2a6e'); grad.addColorStop(0.55, '#232257'); grad.addColorStop(1, '#1b1b42'); }
+    else { grad.addColorStop(0, c.bg); grad.addColorStop(1, '#161233'); }
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+
+    // 星星
+    for (var i = 0; i < starsBg.length; i++) {
+      var s = starsBg[i];
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(G.time * 1.6 + s.p);
+      ctx.fillStyle = '#fff6c9';
+      circle(s.x, s.y, s.r); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // 月亮
+    ctx.fillStyle = '#ffeeb0'; circle(368, 52, 21); ctx.fill();
+    ctx.fillStyle = c.bg; if (G.state !== ST_MENU) { circle(378, 46, 18); ctx.fill(); }
+
+    // 两侧人行道与房屋（随滚动生成）
+    ctx.fillStyle = '#342e66'; ctx.fillRect(0, 0, 48, DESIGN_H); ctx.fillRect(DESIGN_W - 48, 0, 48, DESIGN_H);
+    var tileH = 150;
+    var startIdx = Math.floor(G.scroll / tileH);
+    var off = G.scroll % tileH;
+    for (var y = -tileH + off, n = 0; y < DESIGN_H + tileH; y += tileH, n++) {
+      var idx = startIdx + n;
+      drawHouseSide(idx, y);
+    }
+    // 路灯：进度越靠后，亮得越多（Boss 战时忽明忽灭）
+    var litTotal = Math.floor(G.progress * 42);
+    var flicker = (G.bossAlive && Math.sin(G.time * 9) > 0.4) ? 0.35 : 1;
+    for (var ly = -75 + (G.scroll % 150), li = startIdx; ly < DESIGN_H + 80; ly += 150, li++) {
+      drawLamp(40, ly, li * 2 < litTotal, flicker);
+      drawLamp(DESIGN_W - 40, ly + 75, li * 2 + 1 < litTotal, flicker);
+    }
+
+    // 马路
+    ctx.fillStyle = '#45406e'; ctx.fillRect(48, 0, DESIGN_W - 96, DESIGN_H);
+    ctx.fillStyle = '#524c82'; ctx.fillRect(48, 0, 7, DESIGN_H); ctx.fillRect(DESIGN_W - 55, 0, 7, DESIGN_H);
+    // 车道虚线
+    ctx.fillStyle = 'rgba(255,233,138,0.75)';
+    var dashOff = G.scroll % 74;
+    for (var dy = -74 + dashOff; dy < DESIGN_H; dy += 74) {
+      ctx.fillRect(141, dy, 6, 40); ctx.fillRect(273, dy, 6, 40);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(52, 0, 3, DESIGN_H); ctx.fillRect(DESIGN_W - 55, 0, 3, DESIGN_H);
+  }
+  function drawHouseSide(idx, y) {
+    var side = (idx % 2 === 0) ? 0 : 1;
+    var x = side === 0 ? 2 : DESIGN_W - 40;
+    var h = 78 + ((idx * 37) % 26);
+    var roofCols = ['#ff8fa3', '#4ecdc4', '#ffd93b', '#a29bfe', '#ff9f43'];
+    ctx.fillStyle = 'rgba(20,16,52,0.55)';
+    rr(x, y, 38, h, 6); ctx.fill();
+    ctx.fillStyle = roofCols[Math.abs(idx) % roofCols.length];
+    ctx.beginPath();
+    ctx.moveTo(x - 2, y + 14); ctx.lineTo(x + 19, y - 6); ctx.lineTo(x + 40, y + 14); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = (idx % 3 === 0) ? '#ffe98a' : 'rgba(255,233,138,0.35)';
+    ctx.fillRect(x + 12, y + 26, 12, 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(x + 12, y + 50, 12, 20);
+  }
+  function drawLamp(x, y, lit, flicker) {
+    ctx.strokeStyle = '#8f8ac9'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x, y + 34); ctx.lineTo(x, y + 4); ctx.stroke();
+    if (lit) {
+      var g = ctx.createRadialGradient(x, y, 2, x, y, 26);
+      g.addColorStop(0, 'rgba(255,217,59,' + (0.85 * flicker) + ')');
+      g.addColorStop(1, 'rgba(255,217,59,0)');
+      ctx.fillStyle = g; circle(x, y, 26); ctx.fill();
+      ctx.fillStyle = '#ffd93b';
+    } else ctx.fillStyle = '#6f6aa8';
+    circle(x, y, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; circle(x - 2, y - 2, 2.2); ctx.fill();
+  }
+
+  /* ================= 10. 绘制：小车与兄弟 ================= */
+  function drawBike(x, y, sc) {
+    sc = sc || 1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(bike.lean);
+    var flashing = (G.state === ST_PLAY && G.invT > 0 && Math.floor(G.time * 12) % 2 === 0);
+    if (flashing) ctx.globalAlpha = 0.45;
+    var bodyCol = BIKE_COLORS[S.bikeColor];
+
+    // 地面影子
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ellipse(0, 46, 42, 10); ctx.fill();
+
+    // 车轮（后大前小，追踪视角）
+    drawWheel(0, 34, 21);
+    drawWheel(0, -48, 15);
+
+    // 车架
+    ctx.strokeStyle = bodyCol; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, -18); ctx.lineTo(-20, -38); ctx.moveTo(0, -18); ctx.lineTo(20, -38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-24, -40); ctx.lineTo(24, -40); ctx.stroke(); // 车把
+    ctx.fillStyle = '#333'; circle(-24, -40, 4.5); ctx.fill(); circle(24, -40, 4.5); ctx.fill();
+
+    // 蹬腿动画
+    var lp = Math.sin(bike.pedal), rp = Math.sin(bike.pedal + Math.PI);
+    ctx.strokeStyle = '#3b4a8a'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-11, -16); ctx.lineTo(-19, 2 + lp * 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11, -16); ctx.lineTo(19, 2 + rp * 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; ellipse(-19, 4 + lp * 7, 7, 4); ctx.fill(); ellipse(19, 4 + rp * 7, 7, 4); ctx.fill();
+
+    // 哥哥（阿勇，前排）：橙色上衣 + 红色头盔
+    ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
+    ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(-23, -38); ctx.moveTo(14, -26); ctx.lineTo(23, -38); ctx.stroke(); // 手臂扶把
+    ctx.fillStyle = '#ffd9b3'; circle(0, -44, 13); ctx.fill(); // 头
+    ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, -46, 13.5, Math.PI, 0); ctx.fill(); // 头盔
+    ctx.fillRect(-14, -47, 28, 3.5);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-3, -50, 6, 4); // 头盔灯条
+
+    // 弟弟（小豆，后座）：绿色上衣 + 黄色反戴帽，手持弹弓
+    ctx.fillStyle = '#37c978'; rr(-16, 2, 32, 26, 10); ctx.fill();
+    ctx.fillStyle = '#ffd9b3'; circle(0, -6, 14.5); ctx.fill(); // 头（离镜头更近，画大一点）
+    ctx.fillStyle = '#ffd93b'; ctx.beginPath(); ctx.arc(0, -9, 15, Math.PI, 0); ctx.fill(); // 黄帽
+    ctx.fillRect(-16, -10, 32, 4);
+    ctx.fillRect(-4, -3, 8, 10); // 帽檐反戴到脑后
+    // 眼睛（回头看镜头，眨眼卖萌）
+    var blink = (Math.sin(G.time * 0.9) > 0.97);
+    ctx.fillStyle = '#2b2b3a';
+    if (blink) { ctx.fillRect(-8, -8, 5, 2); ctx.fillRect(4, -8, 5, 2); }
+    else { circle(-5.5, -7, 2.4); ctx.fill(); circle(5.5, -7, 2.4); ctx.fill(); }
+    ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, -4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // 微笑
+    ctx.fillStyle = 'rgba(255,143,163,0.65)'; circle(-10, -3, 3.2); ctx.fill(); circle(10, -3, 3.2); ctx.fill();
+    // 弹弓（右手）
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(27, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(27, -4); ctx.lineTo(21, -16); ctx.moveTo(27, -4); ctx.lineTo(34, -14); ctx.stroke();
+    if (bike.shotT > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(21, -16); ctx.lineTo(27, -8); ctx.lineTo(34, -14); ctx.stroke();
+    }
+    // 飘动的小围巾（速度感）
+    ctx.fillStyle = '#ff5a4e';
+    var wave = Math.sin(G.time * 10) * 4;
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-24, 10 + wave); ctx.lineTo(-9, 14); ctx.closePath(); ctx.fill();
+
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  function drawWheel(x, y, r) {
+    ctx.fillStyle = '#23223a'; circle(x, y, r); ctx.fill();
+    ctx.fillStyle = '#45406e'; circle(x, y, r - 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+    var a0 = bike.pedal * 1.4;
+    for (var i = 0; i < 3; i++) {
+      var a = a0 + i * Math.PI / 3;
+      ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * (r - 6), y - Math.sin(a) * (r - 6));
+      ctx.lineTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); ctx.stroke();
+    }
+    ctx.fillStyle = '#ffd93b'; circle(x, y, 3.2); ctx.fill();
+  }
+
+  /* ================= 11. 绘制：怪怪 / 道具 ================= */
+  function drawMonster(m) {
+    ctx.save(); ctx.translate(m.x, m.y);
+    var squash = 1 + Math.sin(m.t * 7 + m.wob) * 0.05;
+    ctx.scale(squash, 2 - squash > 1.12 ? 1.12 : 2 - squash);
+    // 影子
+    ctx.restore();
+    ctx.save(); ctx.translate(m.x, m.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
+    ctx.scale(squash, 1 / squash);
+
+    if (m.type === 'gulu') drawGulu(m);
+    else if (m.type === 'mosquito') drawMosquito(m);
+    else if (m.type === 'homework') drawHomework(m);
+    else drawBoss(m);
+
+    if (m.flash > 0) { ctx.globalAlpha = Math.min(1, m.flash * 6); ctx.fillStyle = '#fff'; circle(0, 0, m.r + 3); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.restore();
+
+    // 血量小点（2 血怪 / Boss 显示在血条上）
+    if (m.type === 'homework' && m.hp < m.maxHp) {
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; rr(m.x - 22, m.y - m.r - 16, 44, 8, 4); ctx.fill();
+      ctx.fillStyle = '#ff5a4e'; rr(m.x - 20, m.y - m.r - 14, 40 * (m.hp / m.maxHp), 4, 2); ctx.fill();
+    }
+  }
+  function drawGulu(m) {
+    var cols = ['#9b7ede', '#6fc98f', '#6fb7de', '#f28bb4'];
+    var body = cols[Math.floor(m.seed) % cols.length];
+    // 小脚
+    ctx.fillStyle = '#574b8e';
+    ellipse(-m.r * 0.45, m.r * 0.92, 8, 5 + Math.max(0, Math.sin(m.t * 9)) * 3); ctx.fill();
+    ellipse(m.r * 0.45, m.r * 0.92, 8, 5 + Math.max(0, Math.sin(m.t * 9 + Math.PI)) * 3); ctx.fill();
+    // 身体
+    ctx.fillStyle = body; circle(0, 0, m.r); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.20)'; circle(-m.r * 0.3, -m.r * 0.35, m.r * 0.34); ctx.fill();
+    // 犄角
+    ctx.fillStyle = '#ffd93b';
+    ctx.beginPath(); ctx.moveTo(-m.r * 0.55, -m.r * 0.75); ctx.lineTo(-m.r * 0.8, -m.r * 1.1); ctx.lineTo(-m.r * 0.25, -m.r * 0.88); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(m.r * 0.55, -m.r * 0.75); ctx.lineTo(m.r * 0.8, -m.r * 1.1); ctx.lineTo(m.r * 0.25, -m.r * 0.88); ctx.closePath(); ctx.fill();
+    // 偷来的小灯泡
+    ctx.strokeStyle = '#574b8e'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(m.r * 0.72, -m.r * 0.5); ctx.quadraticCurveTo(m.r * 1.05, -m.r * 0.3, m.r * 0.95, -m.r * 0.62); ctx.stroke();
+    ctx.fillStyle = '#ffd93b'; circle(m.r * 0.95, -m.r * 0.68, 6.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,217,59,0.35)'; circle(m.r * 0.95, -m.r * 0.68, 11); ctx.fill();
+    // 大眼睛
+    ctx.fillStyle = '#fff'; circle(-10, -4, 8.5); ctx.fill(); circle(10, -4, 8.5); ctx.fill();
+    ctx.fillStyle = '#2b2b3a'; circle(-9, -1, 4); ctx.fill(); circle(9, -1, 4); ctx.fill();
+    ctx.fillStyle = '#fff'; circle(-7.6, -2.6, 1.4); ctx.fill(); circle(10.4, -2.6, 1.4); ctx.fill();
+    // 小嘴（得意地笑）
+    ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 6, 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,143,163,0.7)'; circle(-19, 4, 4.5); ctx.fill(); circle(19, 4, 4.5); ctx.fill();
+  }
+  function drawMosquito(m) {
+    var flap = Math.sin(m.t * 32) * 0.8;
+    ctx.save(); ctx.rotate(Math.sin(m.t * 3 + m.wob) * 0.25);
+    // 翅膀
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ellipse(-14, -10 - flap * 5, 13, 6); ctx.fill();
+    ellipse(14, -10 + flap * 5, 13, 6); ctx.fill();
+    // 身体
+    ctx.fillStyle = '#7a6fd0'; ellipse(0, 0, 17, 13); ctx.fill();
+    ctx.fillStyle = '#a89be8'; ellipse(0, 2, 12, 8); ctx.fill();
+    // 条纹
+    ctx.strokeStyle = '#574b8e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(-4, 10); ctx.moveTo(4, -11); ctx.lineTo(4, 11); ctx.stroke();
+    // 头 + 大眼睛 + 针嘴
+    ctx.fillStyle = '#8f83e0'; circle(0, 12, 9); ctx.fill();
+    ctx.fillStyle = '#fff'; circle(-4, 13, 4.2); ctx.fill(); circle(4, 13, 4.2); ctx.fill();
+    ctx.fillStyle = '#2b2b3a'; circle(-4, 14.5, 2.1); ctx.fill(); circle(4, 14.5, 2.1); ctx.fill();
+    ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, 30); ctx.stroke();
+    // 小腿
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(-14, 18); ctx.moveTo(8, 8); ctx.lineTo(14, 18); ctx.stroke();
+    ctx.restore();
+    text('嗡嗡', 0, -24, 12, '#cfc8ff', 'center', false);
+  }
+  function drawHomework(m) {
+    // 小脚
+    ctx.fillStyle = '#31406e';
+    ellipse(-16, 34, 8, 5); ctx.fill(); ellipse(16, 34, 8, 5); ctx.fill();
+    // 本子身体
+    ctx.fillStyle = '#4e7dd9'; rr(-28, -32, 56, 64, 8); ctx.fill();
+    ctx.fillStyle = '#eef3ff'; rr(-21, -25, 42, 50, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(78,125,217,0.5)'; ctx.lineWidth = 1.6;
+    for (var i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-15, -8 + i * 12); ctx.lineTo(15, -8 + i * 12); ctx.stroke(); }
+    // 装订圈
+    ctx.fillStyle = '#31406e';
+    for (var j = 0; j < 4; j++) { circle(0, -28 + j * 17, 3.4); ctx.fill(); }
+    // 眼睛（嘴硬脸）
+    ctx.fillStyle = '#fff'; circle(-10, -16, 6.4); ctx.fill(); circle(10, -16, 6.4); ctx.fill();
+    ctx.fillStyle = '#2b2b3a'; circle(-9, -13.5, 3); ctx.fill(); circle(9, -13.5, 3); ctx.fill();
+    ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-14, -24); ctx.lineTo(-5, -21); ctx.moveTo(14, -24); ctx.lineTo(5, -21); ctx.stroke(); // 斗眉
+    ctx.beginPath(); ctx.moveTo(-5, 16); ctx.lineTo(5, 16); ctx.stroke(); // 撇嘴
+    // 抱着的铅笔
+    ctx.save(); ctx.rotate(0.5); ctx.fillStyle = '#ffb020'; ctx.fillRect(22, -18, 7, 34); ctx.fillStyle = '#ffd9b3'; ctx.fillRect(22, -25, 7, 8); ctx.restore();
+    text('作业', 0, -2, 13, '#4e7dd9', 'center', true);
+  }
+  function drawBoss(m) {
+    // 大灯泡脑袋 + 开关身体
+    ctx.fillStyle = '#3a3370'; ellipse(0, 52, 40, 12); ctx.fill(); // 影子（已在外层画，补暗裙）
+    var g = ctx.createRadialGradient(-14, -20, 8, 0, 0, 60);
+    g.addColorStop(0, '#5b529e'); g.addColorStop(1, '#342e66');
+    ctx.fillStyle = g; circle(0, -8, 50); ctx.fill();
+    // 玻璃高光
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; circle(-20, -28, 15); ctx.fill();
+    // 钨丝（熄灯时忽明忽暗）
+    var on = (Math.sin(m.t * 7) > -0.7);
+    ctx.strokeStyle = on ? '#ffd93b' : '#6f6aa8'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(-12, 6); ctx.lineTo(-6, -14); ctx.lineTo(0, -4); ctx.lineTo(6, -14); ctx.lineTo(12, 6); ctx.stroke();
+    // 灯座帽子
+    ctx.fillStyle = '#8f8ac9'; rr(-16, -62, 32, 16, 5); ctx.fill();
+    ctx.fillStyle = '#6f6aa8'; ctx.fillRect(-16, -54, 32, 4); ctx.fillRect(-16, -49, 32, 4);
+    // 开关拨杆（手臂）
+    ctx.strokeStyle = '#4a438a'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-44, 6); ctx.lineTo(-64, 22 + Math.sin(m.t * 2) * 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(44, 6); ctx.lineTo(64, 22 - Math.sin(m.t * 2) * 5); ctx.stroke();
+    ctx.fillStyle = '#ffd93b'; circle(-66, 24 + Math.sin(m.t * 2) * 5, 9); ctx.fill(); circle(66, 24 - Math.sin(m.t * 2) * 5, 9); ctx.fill();
+    // 脸：大眼睛 + 得意坏笑
+    ctx.fillStyle = '#fff'; circle(-17, 14, 10); ctx.fill(); circle(17, 14, 10); ctx.fill();
+    ctx.fillStyle = '#2b2b3a'; circle(-16, 17, 4.6); ctx.fill(); circle(16, 17, 4.6); ctx.fill();
+    ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-8, 6); ctx.moveTo(26, 2); ctx.lineTo(8, 6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 24, 13, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-6, 30, 12, 6); // 小白牙
+    // 身体开关面板
+    ctx.fillStyle = '#554da8'; rr(-24, 34, 48, 26, 8); ctx.fill();
+    ctx.fillStyle = '#ff5a4e'; rr(-8, 40, 16, 14, 4); ctx.fill();
+    text('OFF', 0, 47, 10, '#ffffff', 'center', true);
+  }
+
+  function drawManhole(mh) {
+    ctx.save(); ctx.translate(mh.x, mh.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ellipse(0, 6, mh.r + 3, mh.r * 0.5); ctx.fill();
+    ctx.fillStyle = '#5a568c'; circle(0, 0, mh.r); ctx.fill();
+    ctx.fillStyle = '#6f6aa8'; circle(0, 0, mh.r - 6); ctx.fill();
+    ctx.fillStyle = '#8f8ac9';
+    for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3 + mh.t; circle(Math.cos(a) * (mh.r - 13), Math.sin(a) * (mh.r - 13), 3); ctx.fill(); }
+    // 偷瞄的眼睛（井盖怪冒头）
+    var peek = Math.max(0, Math.sin(mh.t * 1.4)) * 7;
+    ctx.fillStyle = '#fff'; circle(-7, -peek, 5.5); ctx.fill(); circle(7, -peek, 5.5); ctx.fill();
+    ctx.fillStyle = '#2b2b3a'; circle(-6, 1 - peek, 2.6); ctx.fill(); circle(6, 1 - peek, 2.6); ctx.fill();
+    ctx.restore();
+    text('井盖怪', mh.x, mh.y - mh.r - 12, 13, '#cfc8ff', 'center', false);
+  }
+
+  function drawPickup(pk) {
+    var bob = Math.sin(pk.t * 5 + pk.seed) * 4;
+    ctx.save(); ctx.translate(pk.x, pk.y + bob);
+    // 光晕底圈（小朋友好认好捡）
+    ctx.fillStyle = 'rgba(255,255,255,0.16)'; circle(0, 0, 26 + Math.sin(pk.t * 4) * 2.5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; circle(0, 0, 24); ctx.stroke();
+    if (pk.kind === 'star') {
+      drawStar(0, 0, 19, Math.sin(pk.t * 3) * 0.3, '#ffd93b');
+      ctx.fillStyle = '#b8860b'; circle(-3, -3, 3); ctx.fill(); circle(4, 2, 2.4); ctx.fill();
+    } else if (pk.kind === 'melon') {
+      ctx.fillStyle = '#2e9e5b'; ctx.beginPath(); ctx.arc(0, -2, 19, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f4fff1'; ctx.beginPath(); ctx.arc(0, -3, 16, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff5a76'; ctx.beginPath(); ctx.arc(0, -4, 13.5, 0, Math.PI); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2b2b3a';
+      circle(-6, 4, 2); ctx.fill(); circle(1, 7, 2); ctx.fill(); circle(7, 3, 2); ctx.fill();
+      ctx.strokeStyle = '#2e9e5b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-6, -21); ctx.quadraticCurveTo(-12, -28, -18, -26); ctx.stroke(); // 瓜藤
+    } else { // latiao 辣条
+      ctx.fillStyle = '#e63946'; rr(-13, -19, 26, 38, 6); ctx.fill();
+      ctx.fillStyle = '#ffb020'; ctx.fillRect(-13, -8, 26, 12);
+      ctx.fillStyle = '#fff'; rr(-9, -17, 18, 22, 4); ctx.fill();
+      text('辣', 0, -9, 13, '#e63946', 'center', true);
+      text('条', 0, 6, 11, '#ffffff', 'center', true);
+      // 火焰小标
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath(); ctx.moveTo(10, -22); ctx.quadraticCurveTo(17, -14, 12, -10); ctx.quadraticCurveTo(8, -14, 10, -22); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ================= 12. UI 组件 ================= */
+  function drawButton(id, x, y, w, h, label, opt) {
+    opt = opt || {};
+    var color = opt.color || '#ff8c42', dark = opt.dark || '#d96a1e';
+    var size = opt.size || 22;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = dark; rr(x, y + 4, w, h, h / 2); ctx.fill();
+    ctx.shadowOffsetY = 0;
+    var grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, color); grad.addColorStop(1, dark);
+    ctx.fillStyle = grad; rr(x, y, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; rr(x + 8, y + 6, w - 16, h * 0.38, h * 0.19); ctx.fill();
+    ctx.restore();
+    text(label, x + w / 2, y + h / 2 + 1, size, opt.textColor || '#ffffff', 'center', true);
+    buttons.push({ id: id, x: x, y: y, w: w, h: h });
+  }
+  function drawCircleButton(id, x, y, r, label, size) {
+    ctx.fillStyle = 'rgba(20,16,52,0.55)'; circle(x, y, r); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2; circle(x, y, r); ctx.stroke();
+    text(label, x, y + 1, size || 16, '#ffffff', 'center', true);
+    buttons.push({ id: id, x: x - r, y: y - r, w: r * 2, h: r * 2 });
+  }
+  function chip(x, y, w, h, label, color) {
+    ctx.fillStyle = color || 'rgba(20,16,52,0.55)'; rr(x, y, w, h, h / 2); ctx.fill();
+    text(label, x + w / 2, y + h / 2 + 1, 14, '#ffffff', 'center', true);
+  }
+  function panel(x, y, w, h) {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#fff8ec'; rr(x, y, w, h, 24); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 4; rr(x + 3, y + 3, w - 6, h - 6, 21); ctx.stroke();
+  }
+  function drawStarsRow(x, y, n, r) {
+    for (var i = 0; i < 3; i++) {
+      drawStar(x + (i - 1) * (r * 2.4), y, r, i === 1 ? 0 : 0.2, i < n ? '#ffb020' : 'rgba(0,0,0,0.14)');
+    }
+  }
+
+  /* ================= 13. 各界面绘制 ================= */
+  function drawMenu() {
+    drawBackground();
+    // 标题
+    textStroke('小兄弟骑车打怪', 210, 92, 46, '#ffd93b', '#b3541e', 10);
+    textStroke('小兄弟骑车打怪', 210, 88, 46, '#ffe98a', '#e07b39', 3);
+    chip(210 - 128, 122, 256, 34, '两个人 · 一辆车 · 一路追光', 'rgba(255,140,66,0.9)');
+    chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
+    chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
+
+    // 兄弟小车亮相
+    drawBike(210, 318 + Math.sin(G.time * 2) * 3, 1.22);
+    // 对话气泡
+    miniBubble(88, 258, '哥：坐稳了！');
+    miniBubble(332, 258, '弟：点怪怪！');
+
+    drawButton('play1', 90, 442, 240, 58, '🚲 开始打怪（一个人）', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
+    drawButton('play2', 90, 514, 240, 58, '👥 叫上兄弟（两个人）', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
+
+    // 章节选择
+    text('选一章出发', 210, 602, 17, '#ffffff', 'center', true);
+    for (var i = 0; i < 3; i++) {
+      var cx = 52 + i * 112, cy = 618, locked = (i + 1 > S.unlocked);
+      ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
+      rr(cx, cy, 100, 62, 14); ctx.fill();
+      var picked = !locked && selectChapter === i;
+      ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
+      ctx.lineWidth = picked ? 5 : 3; rr(cx, cy, 100, 62, 14); ctx.stroke();
+      if (picked) text('出发这章', cx + 50, cy + 6, 11, '#ff8c42', 'center', true);
+      if (locked) { text('🔒', cx + 50, cy + 24, 22, '#fff', 'center'); text('第' + (i + 1) + '章未解锁', cx + 50, cy + 48, 12, '#d9d4ff', 'center', true); }
+      else {
+        text('第' + (i + 1) + '章', cx + 50, cy + 20, 15, '#e0641e', 'center', true);
+        text(CHAPTERS[i].name, cx + 50, cy + 39, 16, '#2b2b3a', 'center', true);
+        drawStarsRow(cx + 50, cy + 54, S.stars[String(i)] || 0, 7);
+      }
+      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 100, h: 62 });
+    }
+
+    // 小车颜色
+    text('小车颜色', 108, 706, 15, '#ffffff', 'left', true);
+    for (var k = 0; k < BIKE_COLORS.length; k++) {
+      var bx = 196 + k * 40;
+      ctx.fillStyle = BIKE_COLORS[k]; circle(bx, 706, 14); ctx.fill();
+      if (S.bikeColor === k) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; circle(bx, 706, 18); ctx.stroke(); }
+      else { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; circle(bx, 706, 14); ctx.stroke(); }
+      buttons.push({ id: 'color' + k, x: bx - 19, y: 686, w: 38, h: 40 });
+    }
+    text('👆点着玩', 332, 706, 14, '#cfc8ff', 'center', false);
+
+    drawCircleButton('help', 34, 36, 19, '?', 20);
+    drawCircleButton('board', 386, 36, 19, '🏆', 16);
+    drawCircleButton('sound', 386, 84, 19, muted ? '🔇' : '🔊', 15);
+
+    if (G.overlay === 'help') drawHelpOverlay();
+    if (G.overlay === 'board') drawBoardOverlay();
+  }
+  function miniBubble(x, y, str) {
+    var w = 118, h = 30;
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; rr(x - w / 2, y - h / 2, w, h, 14); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 8, y + h / 2); ctx.lineTo(x + 2, y + h / 2 + 10); ctx.lineTo(x + 10, y + h / 2 - 1); ctx.closePath(); ctx.fill();
+    text(str, x, y + 1, 14.5, '#2b2b3a', 'center', true);
+  }
+  function drawHelpOverlay() {
+    panel(36, 140, 348, 440);
+    text('怎么玩？30 秒学会', 210, 182, 26, '#e0641e', 'center', true);
+    var rows = [
+      ['🖐️', '拖着小车走', '躲开怪怪和井盖怪'],
+      ['🎯', '点怪怪打它', '点得越准，灯亮得越快'],
+      ['💡', '捡光和西瓜', '西瓜能补回一颗爱心'],
+      ['🌶️', '吃到辣条', '5 秒内点得飞快！'],
+      ['❤️', '爱心满了点大招', '全屏怪怪一起晕乎乎']
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      var y = 226 + i * 46;
+      text(rows[i][0], 76, y, 24, '#fff', 'center');
+      text(rows[i][1], 104, y - 9, 17, '#2b2b3a', 'left', true);
+      text(rows[i][2], 104, y + 12, 14, '#8a7f72', 'left', false);
+    }
+    text('双人玩法：哥哥左手拖车，弟弟右手点怪', 210, 462, 15, '#1b9a8d', 'center', true);
+    text('电脑：方向键移动 + 空格自动打怪', 210, 484, 13, '#8a7f72', 'center', false);
+    drawButton('closeOverlay', 120, 508, 180, 50, '知道啦，出发！', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
+  }
+  function drawBoardOverlay() {
+    panel(36, 170, 348, 360);
+    text('这条街，谁家兄弟最能打？', 210, 212, 22, '#e0641e', 'center', true);
+    if (!S.scores.length) {
+      text('排行榜空着呢，', 210, 290, 19, '#2b2b3a', 'center', true);
+      text('你俩先上！', 210, 322, 19, '#2b2b3a', 'center', true);
+    } else {
+      for (var i = 0; i < S.scores.length; i++) {
+        var y = 262 + i * 42, sc = S.scores[i];
+        var medal = ['🥇', '🥈', '🥉', '⭐', '⭐'][i];
+        text(medal, 76, y, 22, '#fff', 'center');
+        text('哥俩组合 ' + (i + 1) + ' 号', 104, y, 17, '#2b2b3a', 'left', true);
+        text(sc.score + ' 分', 226, y, 17, '#e0641e', 'center', true);
+        text('第' + sc.ch + '章 · ' + sc.dist + '%', 320, y, 14, '#8a7f72', 'center', false);
+      }
+    }
+    text('最高纪录 🏆 ' + S.best + ' 分 · 吃到西瓜 🍉×' + S.wins, 210, 478, 15, '#1b9a8d', 'center', true);
+    drawButton('closeOverlay', 120, 492, 180, 48, '回去骑车', { color: '#2ec4b6', dark: '#1b9a8d', size: 19 });
+    // 面板外点击空白也可关闭（在输入层处理菜单按钮时优先面板按钮）
+  }
+
+  function drawPlay() {
+    drawBackground();
+    // 井盖在路面上层、怪怪、拾取物（按 y 排序让近处盖住远处，有纵深）
+    manholes.forEach(drawManhole);
+    pickups.forEach(drawPickup);
+    var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
+    sorted.forEach(drawMonster);
+    // 子弹
+    bullets.forEach(function (b) {
+      ctx.strokeStyle = 'rgba(255,233,138,0.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.fillStyle = '#c9a86a'; circle(b.x, b.y, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; circle(b.x - 1.5, b.y - 1.5, 1.8); ctx.fill();
+    });
+    drawBike(bike.x, bike.y, 1);
+    // 大招全屏闪光
+    if (G.flashT > 0) { ctx.fillStyle = 'rgba(255,217,59,' + (G.flashT * 0.85) + ')'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H); }
+    if (G.invT > 0 && G.state === ST_PLAY) { /* 无敌帧已在小车上闪烁 */ }
+
+    drawHUD();
+    // 新手提示（前 6 秒）
+    if (G.hintT > 0 && G.runT < 6) {
+      var msg = G.mode === 'dual' ? '哥哥拖车 · 弟弟点怪！' : '拖动小车躲一躲，点怪怪打它！';
+      var a = clamp(G.hintT, 0, 1);
+      ctx.globalAlpha = a;
+      chip(96, 352, 228, 36, msg, 'rgba(255,140,66,0.94)');
+      ctx.globalAlpha = 1;
+    }
+    drawFloats();
+    if (G.state === ST_PAUSE) drawPauseOverlay();
+  }
+  function drawFloats() {
+    floats.forEach(function (f) {
+      var p = f.t / f.life;
+      ctx.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+      var pop = p < 0.18 ? 0.6 + (p / 0.18) * 0.55 : 1.12 - Math.min(0.12, (p - 0.18) * 0.3);
+      textStroke(f.str, f.x, f.y, f.size * pop, f.color, 'rgba(43,27,80,0.85)', 5);
+    });
+    ctx.globalAlpha = 1;
+  }
+  function drawHUD() {
+    // 爱心（左上）
+    for (var i = 0; i < 3; i++) {
+      ctx.globalAlpha = i < G.hearts ? 1 : 0.30;
+      text('❤️', 34 + i * 36, 36, 27, '#fff', 'center');
+    }
+    ctx.globalAlpha = 1;
+    drawCircleButton('pause', 386, 36, 20, '⏸', 16);
+    // 进度条：灯塔点亮之路（小车 -> 外婆家）
+    var bx = 26, by = 66, bw = DESIGN_W - 52, bh = 16;
+    ctx.fillStyle = 'rgba(20,16,52,0.65)'; rr(bx, by, bw, bh, 8); ctx.fill();
+    var pw = bw * clamp(G.progress, 0, 1);
+    if (pw > 4) {
+      var g = ctx.createLinearGradient(bx, by, bx + bw, by);
+      g.addColorStop(0, '#ff9f43'); g.addColorStop(1, '#ffd93b');
+      ctx.fillStyle = g; rr(bx + 2, by + 2, Math.max(10, pw - 4), bh - 4, 6); ctx.fill();
+    }
+    // 路灯小灯泡刻度
+    for (var j = 0; j <= 6; j++) {
+      var lx = bx + 8 + (bw - 16) * j / 6;
+      ctx.fillStyle = (j / 6 <= G.progress) ? '#ffd93b' : 'rgba(255,255,255,0.35)';
+      circle(lx, by + bh / 2, 3.4); ctx.fill();
+    }
+    text('🚲', bx + 6 + (bw - 12) * clamp(G.progress, 0, 1), by + bh / 2, 17, '#fff', 'center');
+    text('🏠', bx + bw - 10, by + bh / 2, 16, '#fff', 'center');
+    // 分数（右上进度下）
+    chip(DESIGN_W - 142, 104, 116, 30, '⭐ ' + G.score + (G.combo > 1 ? '  🔥×' + G.combo : ''), 'rgba(20,16,52,0.6)');
+    chip(26, 104, 96, 30, '💡 ' + G.lights, 'rgba(20,16,52,0.6)');
+    if (G.rapidT > 0) chip(146, 104, 128, 30, '🌶️ 辣条暴走 ' + Math.ceil(G.rapidT) + 's', 'rgba(230,57,70,0.9)');
+
+    // Boss 血条
+    if (G.bossAlive && G.boss) {
+      var bw2 = 260, bx2 = 80, by2 = 148;
+      ctx.fillStyle = 'rgba(20,16,52,0.7)'; rr(bx2 - 6, by2 - 22, bw2 + 12, 40, 12); ctx.fill();
+      text('熄灯大王', 210, by2 - 12, 15, '#ffb3c8', 'center', true);
+      ctx.fillStyle = '#342e66'; rr(bx2, by2, bw2, 13, 7); ctx.fill();
+      ctx.fillStyle = '#ff5a4e'; rr(bx2, by2, bw2 * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 13, 7); ctx.fill();
+    }
+
+    // 合体技大按钮（右下，拇指易点）
+    var sx = 356, sy = 648, sr = 40;
+    var ready = G.energy >= 100;
+    ctx.save();
+    if (ready) { ctx.shadowColor = '#ffd93b'; ctx.shadowBlur = 18 + Math.sin(G.time * 8) * 6; }
+    var grad2 = ctx.createLinearGradient(sx, sy - sr, sx, sy + sr);
+    if (ready) { grad2.addColorStop(0, '#ff6b81'); grad2.addColorStop(1, '#e63946'); }
+    else { grad2.addColorStop(0, 'rgba(90,86,140,0.92)'); grad2.addColorStop(1, 'rgba(58,51,112,0.92)'); }
+    ctx.fillStyle = grad2; circle(sx, sy, sr); ctx.fill();
+    ctx.restore();
+    // 能量弧
+    ctx.strokeStyle = ready ? '#ffd93b' : 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(sx, sy, sr - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (G.energy / 100)); ctx.stroke();
+    text('❤️', sx, sy - 8, 26, '#fff', 'center');
+    text(ready ? '兄弟同心!' : Math.floor(G.energy) + '%', sx, sy + 17, ready ? 15 : 14, '#ffffff', 'center', true);
+    buttons.push({ id: 'skill', x: sx - sr, y: sy - sr, w: sr * 2, h: sr * 2 });
+
+    // 模式提示条（双人时常驻左右手提示）
+    if (G.mode === 'dual') {
+      chip(16, 694, 150, 34, '🖐️ 哥哥：拖小车', 'rgba(27,154,141,0.9)');
+      chip(DESIGN_W - 166, 694, 150, 34, '👆 弟弟：点怪怪', 'rgba(255,140,66,0.9)');
+    } else {
+      chip(16, 694, 196, 34, '🖐️ 拖小车 · 👆 点怪怪', 'rgba(20,16,52,0.55)');
+    }
+  }
+  function drawPauseOverlay() {
+    ctx.fillStyle = 'rgba(10,8,32,0.55)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+    textStroke('休息一下', 210, 250, 40, '#ffffff', '#3a3370', 8);
+    drawButton('resume', 110, 310, 200, 54, '▶ 继续骑车', { color: '#37c978', dark: '#23965a', size: 21 });
+    drawButton('restart', 110, 380, 200, 54, '🔄 重新开始', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
+    drawButton('soundBtn', 110, 450, 200, 54, muted ? '🔊 打开声音' : '🔇 关掉声音', { color: '#5a7de0', dark: '#3d5cb5', size: 20 });
+    drawButton('homeBtn', 110, 520, 200, 54, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 21 });
+  }
+  function drawOverOverlay() {
+    drawPlaySceneOnly();
+    panel(36, 165, 348, 425);
+    text('😜', 210, 226, 36, '#fff', 'center');
+    text(G.failTitle, 210, 268, 24, '#e0641e', 'center', true);
+    text('骑到 ' + Math.round(G.progress * 100) + '% · 点亮 💡×' + G.lights, 210, 306, 17, '#2b2b3a', 'center', true);
+    text('得分 ⭐ ' + G.score + '   最高 🏆 ' + S.best, 210, 338, 17, '#8a7f72', 'center', false);
+    text('车可以倒，兄弟不能散！', 210, 374, 17, '#1b9a8d', 'center', true);
+    drawButton('again', 70, 400, 280, 54, '🔄 再来一局', { color: '#ff9a3d', dark: '#e0641e', size: 22 });
+    if (!G.reviveUsed) drawButton('revive', 70, 466, 280, 54, '🍉 分享复活（+2 爱心）', { color: '#37c978', dark: '#23965a', size: 20 });
+    drawButton('homeBtn2', 70, 532 - (G.reviveUsed ? 66 : 0), 280, 50, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 20 });
+  }
+  function drawWinOverlay() {
+    drawPlaySceneOnly();
+    panel(36, 170, 348, 410);
+    text('🍉', 210, 208, 40, '#fff', 'center');
+    textStroke('外婆的西瓜，真甜！', 210, 252, 30, '#ff8c42', '#e0641e', 6);
+    text('整条街的灯，全亮了！', 210, 290, 18, '#2b2b3a', 'center', true);
+    drawStarsRow(210, 326, G.endStars, 17);
+    text('得分 ⭐ ' + G.score + '  ·  💡×' + G.lights, 210, 362, 17, '#8a7f72', 'center', false);
+    if (G.chapter < 2) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 21 });
+    else drawButton('next', 70, 390, 280, 54, '🏆 毕业啦！回第 1 章再刷', { color: '#ff9a3d', dark: '#e0641e', size: 20 });
+    drawButton('again2', 70, 456, 280, 54, '🍉 再来一趟', { color: '#37c978', dark: '#23965a', size: 21 });
+    drawButton('homeBtn3', 70, 522, 280, 46, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 19 });
+  }
+  // 结算时背景只画场景（不重复画 HUD 按钮，避免误触层叠）
+  function drawPlaySceneOnly() {
+    var saved = buttons;
+    buttons = [];
+    drawBackground();
+    manholes.forEach(drawManhole);
+    pickups.forEach(drawPickup);
+    monsters.slice().sort(function (a, b) { return a.y - b.y; }).forEach(drawMonster);
+    drawBike(bike.x, bike.y, 1);
+    drawParticles();
+    buttons = saved;
+  }
+  function drawParticles() {
+    particles.forEach(function (p) {
+      var a = 1 - p.t / p.life;
+      ctx.globalAlpha = Math.max(0, a);
+      if (p.star) drawStar(p.x, p.y, p.r + 2, p.rot, p.color);
+      else { ctx.fillStyle = p.color; circle(p.x, p.y, p.r); ctx.fill(); }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  /* ================= 14. 渲染主循环 ================= */
+  function render() {
+    buttons = [];
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#171133';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr * scaleF, 0, 0, dpr * scaleF, dpr * offX, dpr * offY);
+    if (G.shakeT > 0) ctx.translate(rand(-1, 1) * G.shakeT * 16, rand(-1, 1) * G.shakeT * 12);
+    // 裁剪到设计区域，避免画出界
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, DESIGN_W, DESIGN_H); ctx.clip();
+
+    if (G.state === ST_MENU) { drawMenu(); }
+    else if (G.state === ST_PLAY || G.state === ST_PAUSE) {
+      drawPlay();
+      if (G.state === ST_PLAY) drawParticles();
+    }
+    else if (G.state === ST_OVER) drawOverOverlay();
+    else if (G.state === ST_WIN) drawWinOverlay();
+
+    if (G.state !== ST_PLAY && G.state !== ST_PAUSE) drawFloats();
+    ctx.restore();
+  }
+  var lastTs = 0;
+  function frame(ts) {
+    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    if (G.state === ST_MENU) G.scroll += dt * 55;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+  var raf = (typeof globalThis !== 'undefined' && globalThis.requestAnimationFrame)
+    ? function (fn) { return globalThis.requestAnimationFrame(fn); }
+    : function (fn) { return setTimeout(function () { fn(Date.now()); }, 16); };
+  // 统一用全局 RAF 驱动（微信小游戏环境同样提供）
+  (function loop(ts) { frame(ts || 0); })(0);
+  function requestAnimationFrame(fn) { return raf(fn); }
+
+  /* ================= 15. 输入：触摸 / 鼠标 / 键盘 ================= */
+  function toDesign(clientX, clientY) {
+    var rx = clientX, ry = clientY;
+    if (!isWX) {
+      var rect = canvas.getBoundingClientRect();
+      rx = clientX - rect.left; ry = clientY - rect.top;
+    }
+    return { x: (rx - offX) / scaleF, y: (ry - offY) / scaleF };
+  }
+  function pressButton(x, y) {
+    for (var i = buttons.length - 1; i >= 0; i--) {
+      var b = buttons[i];
+      // 菜单浮层（帮助/排行榜）打开时，只响应浮层按钮，避免点透到底层菜单
+      if (G.state === ST_MENU && G.overlay && b.id !== 'closeOverlay') continue;
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        handleButton(b.id);
+        return true;
+      }
+    }
+    return false;
+  }
+  function toggleSound() { muted = !muted; S.muted = muted; persist(); if (!muted) sfx.click(); }
+
+  function handleButton(id) {
+    ensureAudio(); sfx.click();
+    if (id === 'sound' || id === 'soundBtn') { toggleSound(); return; }
+    if (G.state === ST_MENU) {
+      if (id === 'play1') { startRun(selectChapter, 'single'); return; }
+      if (id === 'play2') { startRun(selectChapter, 'dual'); return; }
+      if (id === 'help') { G.overlay = 'help'; return; }
+      if (id === 'board') { G.overlay = 'board'; return; }
+      if (id === 'closeOverlay') { G.overlay = null; return; }
+      if (id.indexOf('chapter') === 0) {
+        var ci = parseInt(id.slice(7), 10);
+        if (ci + 1 <= S.unlocked) { selectChapter = ci; sfx.pickup(); }
+        else addFloat(210, 560, '先打完上一章，这里就解锁啦！', '#ffd93b', 18, 1.4);
+        return;
+      }
+      if (id.indexOf('color') === 0) { S.bikeColor = parseInt(id.slice(5), 10); persist(); return; }
+      return;
+    }
+    if (G.state === ST_PLAY) {
+      if (id === 'pause') { G.state = ST_PAUSE; return; }
+      if (id === 'skill') { useSkill(); return; }
+      return;
+    }
+    if (G.state === ST_PAUSE) {
+      if (id === 'resume') G.state = ST_PLAY;
+      else if (id === 'restart') startRun(G.chapter, G.mode);
+      else if (id === 'homeBtn') setMenu();
+      return;
+    }
+    if (G.state === ST_OVER) {
+      if (id === 'again') startRun(G.chapter, G.mode);
+      else if (id === 'revive') { shareGame('我兄弟被打趴了，你来替我打！'); revive(); }
+      else if (id === 'homeBtn2') setMenu();
+      return;
+    }
+    if (G.state === ST_WIN) {
+      if (id === 'next') startRun(G.chapter < 2 ? G.chapter + 1 : 0, G.mode);
+      else if (id === 'again2') startRun(G.chapter, G.mode);
+      else if (id === 'homeBtn3') setMenu();
+      return;
+    }
+  }
+  var selectChapter = 0;
+
+  function onDown(clientX, clientY, id) {
+    ensureAudio();
+    var p = toDesign(clientX, clientY);
+    if (p.x < -10 || p.x > DESIGN_W + 10 || p.y < -10 || p.y > DESIGN_H + 10) return;
+    if (pressButton(p.x, p.y)) return;
+    // 菜单浮层打开时，点面板外关闭
+    if (G.state === ST_MENU && G.overlay) { G.overlay = null; return; }
+    if (G.state !== ST_PLAY) return;
+    // 点到怪怪（含略偏一点点）立刻射击——小朋友最常点的就是怪怪本体，不管它在哪里
+    var onMonster = false;
+    for (var mi = 0; mi < monsters.length; mi++) {
+      var mm = monsters[mi], mr = mm.r + 26;
+      if (dist2(p.x, p.y, mm.x, mm.y) < mr * mr) { onMonster = true; break; }
+    }
+    // 拖车：下半屏且尚无小车触点；双人模式右半屏一律走射击（弟弟的手）
+    var wantDrive = bikeTouchId === null && p.y > 330 && !(G.mode === 'dual' && p.x > 210);
+    if (onMonster || !wantDrive) {
+      shootAt(p.x, p.y);
+    } else {
+      bikeTouchId = id;
+      bikeTouchOff.x = bike.x - p.x; bikeTouchOff.y = bike.y - p.y;
+      bike.tx = clamp(p.x + bikeTouchOff.x, 72, 348);
+      bike.ty = clamp(p.y + bikeTouchOff.y, 360, 688);
+    }
+  }
+  function onMove(clientX, clientY, id) {
+    if (id !== bikeTouchId) return;
+    var p = toDesign(clientX, clientY);
+    bike.tx = clamp(p.x + bikeTouchOff.x, 72, 348);
+    bike.ty = clamp(p.y + bikeTouchOff.y, 360, 688);
+  }
+  function onUp(id) { if (id === bikeTouchId) bikeTouchId = null; }
+
+  if (isWX) {
+    wx.onTouchStart(function (e) {
+      (e.changedTouches || []).forEach(function (t) { onDown(t.clientX, t.clientY, t.identifier); });
+    });
+    wx.onTouchMove(function (e) {
+      (e.changedTouches || []).forEach(function (t) { onMove(t.clientX, t.clientY, t.identifier); });
+    });
+    wx.onTouchEnd(function (e) {
+      (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
+    });
+    wx.onTouchCancel(function (e) {
+      (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
+    });
+    if (wx.onHide) wx.onHide(function () { if (G.state === ST_PLAY) G.state = ST_PAUSE; });
+    if (wx.onShow) wx.onShow(function () { ensureAudio(); });
+    // 好友圈/聊天分享入口文案池（接入转发能力后生效）
+    if (wx.onShareAppMessage) wx.onShareAppMessage(function () { return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] }; });
+  } else {
+    canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); onDown(e.clientX, e.clientY, e.pointerId); });
+    canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.buttons === 0) return; onMove(e.clientX, e.clientY, e.pointerId); });
+    canvas.addEventListener('pointerup', function (e) { onUp(e.pointerId); });
+    canvas.addEventListener('pointercancel', function (e) { onUp(e.pointerId); });
+    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    window.addEventListener('keydown', function (e) {
+      var k = (e.key || '').toLowerCase();
+      keys[k] = true; if (k === ' ') keys['space'] = true;
+      if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
+      if (k === 'p' || k === 'escape') {
+        if (G.state === ST_PLAY) G.state = ST_PAUSE;
+        else if (G.state === ST_PAUSE) G.state = ST_PLAY;
+      }
+    });
+    window.addEventListener('keyup', function (e) {
+      var k = (e.key || '').toLowerCase();
+      keys[k] = false; if (k === ' ') keys['space'] = false;
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && G.state === ST_PLAY) G.state = ST_PAUSE;
+    });
+  }
+
+  setMenu();
+})();
