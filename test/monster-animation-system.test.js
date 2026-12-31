@@ -21,3 +21,9 @@ test('enraged bosses receive a bounded visual pulse', () => {
   assert.ok(enraged.rageScale >= 1 && enraged.rageScale <= 1.08);
   assert.equal(calm.rageScale, 1);
 });
+
+test('gulu sprite sheet frames cycle deterministically within the four-frame strip', () => {
+  const frames = [0, 0.13, 0.26, 0.39, 0.52].map((time) => Animation.monsterPose(time, 0, 'gulu', false).spriteFrame);
+  assert.deepEqual(frames, [0, 1, 2, 3, 0]);
+  for (const frame of frames) assert.ok(frame >= 0 && frame < 4);
+});
