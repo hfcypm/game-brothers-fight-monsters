@@ -11,6 +11,12 @@
     return { x: x + (side === 0 ? -48 : 48), y: y - (side === 0 ? 55 : 62) };
   }
 
+  function backCannonPosition(x, y) {
+    // Younger T-rex sits at bike.x + 48 / bike.y - 5; cannon muzzle is local (-10, -122).
+    var scale = 1.22 * 0.88;
+    return { x: x + 48 - 10 * scale, y: y - 5 - 122 * scale };
+  }
+
   function pose(time, shotT, transformT, returning) {
     var firing = clamp((Number(shotT) || 0) / 0.22, 0, 1);
     var transform = clamp((Number(transformT) || 0) / 1.25, 0, 1);
@@ -25,5 +31,5 @@
     };
   }
 
-  return { mouthPosition: mouthPosition, pose: pose };
+  return { mouthPosition: mouthPosition, backCannonPosition: backCannonPosition, pose: pose };
 }));
