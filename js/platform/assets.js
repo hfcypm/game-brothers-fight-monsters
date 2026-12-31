@@ -11,7 +11,13 @@
     monsterGuluSheet: 'assets/art/monster-gulu-sheet.svg',
     monsterBoss: 'assets/art/monster-boss.svg',
     monsterHomework: 'assets/art/monster-homework.svg',
-    monsterMosquitoSheet: 'assets/art/monster-mosquito-sheet.svg'
+    monsterMosquitoSheet: 'assets/art/monster-mosquito-sheet.svg',
+    monsterBossAlley: 'assets/art/boss-alley-troublemaker.svg',
+    monsterBossMosquito: 'assets/art/boss-mosquito-captain.svg',
+    monsterBossHomework: 'assets/art/boss-homework-doctor.svg',
+    monsterBossTwins: 'assets/art/boss-bridge-twins.svg',
+    monsterBossGeneral: 'assets/art/boss-oldtown-general.svg',
+    monsterBossKing: 'assets/art/boss-blackout-king.svg'
   };
 
   function createAssetManager(options) {
