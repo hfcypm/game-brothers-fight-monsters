@@ -306,8 +306,11 @@
     sfx.bell(); setTimeout(function () { sfx.power(); }, 120);
     var killed = 0;
     monsters.forEach(function (m) {
-      if (m.type === 'boss') { damageMonster(m, 99); }
-      else { killMonster(m, true); killed++; }
+      if (m.type === 'boss') {
+        var bossDamage = CombatSystem.calculateBossSkillDamage(m);
+        if (bossDamage > 0) damageMonster(m, bossDamage);
+        else addFloat(m.x, m.y - 72, '最后一下，交给你们！', '#fff0a8', 19, 1.1);
+      } else { killMonster(m, true); killed++; }
     });
     manholes = [];
     G.lights += 3 + killed;
@@ -339,6 +342,13 @@
   }
   function spawnBoss() {
     var b = SpawnSystem.createBoss(ch().bossHp);
+    b.variant = G.chapter;
+    b.attackT = rand(1.7, 2.5);
+    b.chargeT = 0;
+    b.chargeDir = 1;
+    b.shielded = false;
+    b.shieldHintT = 0;
+    b.phase3 = false;
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
@@ -429,6 +439,15 @@
     }
   }
   function damageMonster(m, dmg) {
+    if (m.type === 'boss' && m.shielded) {
+      if ((m.shieldHintT || 0) <= 0) {
+        addFloat(m.x, m.y - 72, m.variant === 3 ? '双子互相保护！等它们分开！' : '护盾挡住啦！等机会！', '#a8f3ff', 18, 1.0);
+        m.shieldHintT = 0.9;
+      }
+      burst(m.x, m.y, 5, '#8be9ff');
+      tone(260, 0.08, 'sine', 0.08, 180);
+      return;
+    }
     var result = CombatSystem.resolveDamage(m, dmg);
     var boss = m.type === 'boss';
     m.hp = result.hp; m.flash = result.flash;
@@ -585,8 +604,48 @@
       mo.reactionT = Math.max(0, (mo.reactionT || 0) - dt);
       mo.hitPulseT = Math.max(0, (mo.hitPulseT || 0) - dt);
       if (mo.type === 'boss') {
-        if (!mo.entered) { mo.y += mo.vy * dt; if (mo.y >= 148) mo.entered = true; }
-        else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
+        mo.shieldHintT = Math.max(0, (mo.shieldHintT || 0) - dt);
+        if (!mo.entered) {
+          mo.y += mo.vy * dt;
+          if (mo.y >= 148) mo.entered = true;
+        } else {
+          var bossVariant = mo.variant || 0;
+          mo.shielded = false;
+          if (bossVariant === 0) {
+            mo.attackT -= dt;
+            if (mo.chargeT > 0) {
+              mo.x += mo.chargeDir * 260 * dt;
+              mo.chargeT = Math.max(0, mo.chargeT - dt);
+            } else {
+              mo.x = 210 + Math.sin(mo.t * 1.1) * 54;
+              if (mo.attackT <= 0) {
+                mo.chargeDir = bike.x >= mo.x ? 1 : -1;
+                mo.chargeT = 0.52;
+                mo.attackT = 2.45;
+                addFloat(210, 220, '捣蛋王冲过来啦！快躲开！', '#ffe28a', 17, 0.9);
+              }
+            }
+            mo.y = 148 + Math.sin(mo.t * 2.1) * 8;
+          } else if (bossVariant === 1) {
+            mo.x = 210 + Math.sin(mo.t * 2.15) * 128;
+            mo.y = 148 + Math.sin(mo.t * 3.2) * 25;
+          } else if (bossVariant === 2) {
+            mo.x = 210 + Math.sin(mo.t * 0.72) * 66;
+            mo.y = 148 + Math.sin(mo.t * 1.4) * 8;
+            mo.shielded = (mo.t % 5.2) < 1.7;
+          } else if (bossVariant === 3) {
+            mo.x = 210 + Math.sin(mo.t * 1.15) * 112;
+            mo.y = 148 + Math.sin(mo.t * 2.0) * 12;
+            mo.shielded = (mo.t % 5.6) < 2.2;
+          } else if (bossVariant === 4) {
+            mo.x = 210 + Math.sin(mo.t * 0.95) * 94;
+            mo.y = 148 + Math.sin(mo.t * 1.8) * 12;
+          } else {
+            var finalSpeed = mo.phase3 ? 2.65 : (mo.phase2 ? 1.75 : 0.95);
+            mo.x = 210 + Math.sin(mo.t * finalSpeed) * (mo.phase3 ? 128 : 78);
+            mo.y = 148 + Math.sin(mo.t * (mo.phase3 ? 3.0 : 1.7)) * (mo.phase3 ? 22 : 9);
+          }
+        }
         if (!mo.phase2 && GameRules.isBossEnraged(mo.hp, mo.maxHp)) {
           mo.phase2 = true;
           addImpact(mo.x, mo.y, 42, 132, '#ff5a81', 0.7);
@@ -594,10 +653,21 @@
           addFloat(210, 218, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.5);
           sfx.power();
         }
+        if ((mo.variant || 0) === 5 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
+          mo.phase3 = true;
+          addImpact(mo.x, mo.y, 54, 158, '#fff0a8', 0.82);
+          burst(mo.x, mo.y, 34, '#ffd45d');
+          G.shakeT = Math.max(G.shakeT, 0.28);
+          addFloat(210, 214, '熄灯大王最后狂暴！坚持住！', '#fff0a8', 22, 1.8);
+          sfx.power();
+        }
         G.bossMinionT -= dt;
         if (mo.entered && G.bossMinionT <= 0) {
           spawnMonster();
-          G.bossMinionT = mo.phase2 ? rand(1.9, 2.6) : rand(3.2, 4.2);
+          var bossVariantForSpawn = mo.variant || 0;
+          if (bossVariantForSpawn === 4) G.bossMinionT = mo.phase2 ? rand(1.35, 1.8) : rand(2.1, 2.7);
+          else if (bossVariantForSpawn === 5) G.bossMinionT = mo.phase3 ? rand(1.05, 1.4) : (mo.phase2 ? rand(1.6, 2.0) : rand(2.8, 3.4));
+          else G.bossMinionT = mo.phase2 ? rand(1.9, 2.6) : rand(3.2, 4.2);
         }
       } else {
         mo.y += mo.vy * dt;
@@ -1038,7 +1108,22 @@
       ctx.strokeStyle = 'rgba(255,91,129,' + (0.62 + (pose ? pose.glowPulse : 0.5) * 0.32) + ')'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(0, -8, 61 * (pose ? pose.rageScale : 1), 0, Math.PI * 2); ctx.stroke();
     }
-    if (drawLoadedAsset('monsterBoss', -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
+    if (m.phase3) {
+      ctx.strokeStyle = 'rgba(255,224,105,0.9)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, -8, 76 + Math.sin(m.t * 9) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (m.shielded) {
+      ctx.fillStyle = 'rgba(103,225,255,0.18)'; circle(0, -8, 70); ctx.fill();
+      ctx.strokeStyle = 'rgba(155,244,255,0.95)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -8, 68 + Math.sin(m.t * 8) * 3, 0, Math.PI * 2); ctx.stroke();
+      for (var shieldSpark = 0; shieldSpark < 4; shieldSpark++) {
+        var shieldAngle = m.t * 2 + shieldSpark * Math.PI / 2;
+        drawStar(Math.cos(shieldAngle) * 69, -8 + Math.sin(shieldAngle) * 69, 5, shieldAngle, '#c9fbff');
+      }
+    }
+    var bossArts = ['monsterBossAlley', 'monsterBossMosquito', 'monsterBossHomework', 'monsterBossTwins', 'monsterBossGeneral', 'monsterBossKing'];
+    var bossArt = bossArts[Math.max(0, Math.min(5, m.variant || 0))];
+    if (drawLoadedAsset(bossArt, -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
     // 大灯泡脑袋 + 开关身体
     ctx.fillStyle = '#3a3370'; ellipse(0, 52, 40, 12); ctx.fill(); // 影子（已在外层画，补暗裙）
     var g = ctx.createRadialGradient(-14, -20, 8, 0, 0, 60);
@@ -1415,7 +1500,9 @@
         var tx = barX + barW * tick / 5;
         ctx.fillStyle = 'rgba(255,255,255,0.72)'; circle(tx, barY + barH / 2, 1.8); ctx.fill();
       }
-      if (G.boss.phase2) text('🔥 狂暴啦！', 210, 148, 11, '#ffb3c8', 'center', true);
+      if (G.boss.shielded) text('🛡️ 护盾开启，等机会！', 210, 148, 11, '#a8f3ff', 'center', true);
+      else if (G.boss.phase3) text('⚡ 最终狂暴！坚持住！', 210, 148, 11, '#fff0a8', 'center', true);
+      else if (G.boss.phase2) text('🔥 狂暴啦！', 210, 148, 11, '#ffb3c8', 'center', true);
       else if (bossRatio <= 0.25) text('再加把劲！快打败它啦！', 210, 148, 11, '#fff0a8', 'center', true);
       else text('⭐ 一起攻击！', 210, 148, 11, '#d8faff', 'center', true);
     }
