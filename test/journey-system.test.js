@@ -15,10 +15,10 @@ test('journey starts at the cleared stop and reaches the next stop smoothly', fu
 
 test('journey lamp count lights progressively and never exceeds six', function () {
   assert.equal(journey.litLampCount(0), 0);
-  assert.equal(journey.litLampCount(journey.DURATION / 3), 2);
-  assert.equal(journey.litLampCount(journey.DURATION / 2), 3);
-  assert.equal(journey.litLampCount(journey.DURATION), 6);
-  assert.equal(journey.litLampCount(journey.DURATION * 2), 6);
+  assert.equal(journey.litLampCount(journey.DURATION / 3, 0), 0);
+  assert.equal(journey.litLampCount(journey.DURATION / 2, 2), 2);
+  assert.equal(journey.litLampCount(journey.DURATION, 2), 3);
+  assert.equal(journey.litLampCount(journey.DURATION * 2, 5), 6);
 });
 
 test('journey geometry safely clamps chapter indices', function () {
