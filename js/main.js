@@ -347,12 +347,26 @@
     manholes.push(SpawnSystem.createManhole(Math.random));
   }
 
+  function slingshotWorldPosition() {
+    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT, bike.lean, G.state === ST_WIN);
+    // The projectile leaves from the gap between the two slingshot prongs.
+    var localX = 27.5;
+    var localY = -15 + pose.riderBob - pose.victoryBounce;
+    var riderCos = Math.cos(pose.riderTilt), riderSin = Math.sin(pose.riderTilt);
+    var riderX = localX * riderCos - localY * riderSin;
+    var riderY = localX * riderSin + localY * riderCos;
+    var bikeCos = Math.cos(bike.lean), bikeSin = Math.sin(bike.lean);
+    return {
+      x: bike.x + riderX * bikeCos - riderY * bikeSin,
+      y: bike.y + riderX * bikeSin + riderY * bikeCos
+    };
+  }
   function shootAt(tx, ty) {
     if (G.state !== ST_PLAY) return;
     if (G.shootCd > 0) return;
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
-    var sx = bike.x + 26, sy = bike.y - 14;
-    var shots = CombatSystem.createProjectiles({ x: sx, y: sy }, { x: tx, y: ty }, G.rapidT > 0);
+    var origin = slingshotWorldPosition();
+    var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
     for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
     bike.shotT = 0.16;
     sfx.shoot();
@@ -1189,6 +1203,35 @@
     // 面板外点击空白也可关闭（在输入层处理菜单按钮时优先面板按钮）
   }
 
+  function drawSlingshotLaunchFlash() {
+    var pose = ProjectileVisuals.launchPose(bike.shotT);
+    if (pose.alpha <= 0) return;
+    var origin = slingshotWorldPosition();
+    ctx.save();
+    ctx.globalAlpha = pose.alpha;
+    // A broad warm halo makes the exact launch point easy to spot.
+    var glow = ctx.createRadialGradient(origin.x, origin.y, 1, origin.x, origin.y, pose.ringRadius + 8);
+    glow.addColorStop(0, 'rgba(255,255,220,0.98)');
+    glow.addColorStop(0.35, 'rgba(255,211,76,0.72)');
+    glow.addColorStop(1, 'rgba(255,171,48,0)');
+    ctx.fillStyle = glow;
+    circle(origin.x, origin.y, pose.ringRadius + 8); ctx.fill();
+    ctx.strokeStyle = '#fff4b0'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(origin.x, origin.y, pose.ringRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+    for (var i = 0; i < 8; i++) {
+      var angle = i * Math.PI / 4;
+      var inner = pose.ringRadius + 3;
+      var outer = inner + pose.rayLength * (i % 2 === 0 ? 1 : 0.68);
+      ctx.beginPath();
+      ctx.moveTo(origin.x + Math.cos(angle) * inner, origin.y + Math.sin(angle) * inner);
+      ctx.lineTo(origin.x + Math.cos(angle) * outer, origin.y + Math.sin(angle) * outer);
+      ctx.stroke();
+    }
+    drawStar(origin.x, origin.y, pose.coreRadius + 4, G.time * 8, '#fffbe0');
+    ctx.restore();
+  }
+
   function drawPlay() {
     drawBackground();
     // 井盖在路面上层、怪怪、拾取物（按 y 排序让近处盖住远处，有纵深）
@@ -1196,7 +1239,10 @@
     pickups.forEach(drawPickup);
     var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(drawMonster);
+    drawBike(bike.x, bike.y, 1);
+    drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
+    // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
     bullets.forEach(function (b) {
       var pose = ProjectileVisuals.pose(b);
       if (pose.alpha <= 0) return;
@@ -1217,7 +1263,6 @@
         pose.radius * 0.62, -b.t * 6, '#ffffff');
       ctx.restore();
     });
-    drawBike(bike.x, bike.y, 1);
     // 大招全屏闪光
     if (G.flashT > 0) { ctx.fillStyle = 'rgba(255,217,59,' + (G.flashT * 0.85) + ')'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H); }
     if (G.invT > 0 && G.state === ST_PLAY) { /* 无敌帧已在小车上闪烁 */ }

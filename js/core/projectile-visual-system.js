@@ -33,5 +33,16 @@
     };
   }
 
-  return { pose: pose };
+  function launchPose(remainingTime) {
+    var remaining = clamp(finite(remainingTime, 0), 0, 0.16) / 0.16;
+    var progress = 1 - remaining;
+    return {
+      alpha: remaining,
+      ringRadius: 9 + progress * 22,
+      coreRadius: 5 + remaining * 3,
+      rayLength: 7 + progress * 9
+    };
+  }
+
+  return { pose: pose, launchPose: launchPose };
 });

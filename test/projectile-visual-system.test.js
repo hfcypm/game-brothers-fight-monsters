@@ -28,3 +28,22 @@ test('invalid projectile values fall back to finite, safe visual values', functi
   assert.equal(pose.alpha, 0);
   assert.ok(pose.trailLength >= 10 && pose.trailLength <= 24);
 });
+
+test('slingshot launch flash starts bright, expands, and fades cleanly', function () {
+  var start = visuals.launchPose(0.16);
+  var middle = visuals.launchPose(0.08);
+  var finished = visuals.launchPose(0);
+  assert.equal(start.alpha, 1);
+  assert.equal(start.ringRadius, 9);
+  assert.equal(middle.alpha, 0.5);
+  assert.equal(middle.ringRadius, 20);
+  assert.equal(finished.alpha, 0);
+  assert.equal(finished.ringRadius, 31);
+  assert.ok(start.rayLength < middle.rayLength);
+});
+
+test('launch flash handles invalid timing with finite values', function () {
+  var pose = visuals.launchPose(NaN);
+  Object.keys(pose).forEach(function (key) { assert.ok(Number.isFinite(pose[key]), key + ' must be finite'); });
+  assert.equal(pose.alpha, 0);
+});
