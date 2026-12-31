@@ -11,6 +11,16 @@
     return { x: x + (side === 0 ? -48 : 48), y: y - (side === 0 ? 55 : 62) };
   }
 
+  function backCannonPosition(x, y, angle, time, shotT, transformT, returning) {
+    var p = pose(time, shotT, transformT, returning);
+    var scale = 1.22 * p.scale;
+    var direction = Number.isFinite(Number(angle)) ? Number(angle) : -Math.PI / 2;
+    return {
+      x: x + Math.cos(direction) * 44 * scale,
+      y: y + p.bob + p.recoil * 0.55 - 28 * scale + Math.sin(direction) * 44 * scale
+    };
+  }
+
   function pose(time, shotT, transformT, returning) {
     var firing = clamp((Number(shotT) || 0) / 0.22, 0, 1);
     var transform = clamp((Number(transformT) || 0) / 1.25, 0, 1);
@@ -25,5 +35,5 @@
     };
   }
 
-  return { mouthPosition: mouthPosition, pose: pose };
+  return { mouthPosition: mouthPosition, backCannonPosition: backCannonPosition, pose: pose };
 }));
