@@ -496,6 +496,12 @@
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     G.progress += dt / c.duration;
     if (c.boss && G.bossSpawned && G.bossAlive) G.progress = Math.min(G.progress, 0.93);
+    // Give children a clear, friendly heads-up before the chapter ends.
+    if (G.progress >= 0.85 && !G.finishHintShown) {
+      G.finishHintShown = true;
+      addFloat(210, 250, c.boss ? '熄灯大王快撑不住啦！再加把劲！' : '前面就是下一站！再坚持一会儿！', '#ffd93b', 21, 2.2);
+      sfx.bell();
+    }
     if (G.progress >= 1 && !G.bossAlive) { winRun(); return; }
     G.scroll += dt * 150;
 

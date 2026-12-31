@@ -7,6 +7,8 @@ test('game configuration contains the three ordered chapters', function () {
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.name; }), ['巷子口', '夜市街', '外婆家']);
   assert.equal(config.CHAPTERS.length, 3);
   assert.equal(config.CHAPTERS[2].boss, true);
+  assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.duration; }), [46, 54, 64]);
+  assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.spawn; }), [1.35, 1.05, 0.95]);
 });
 
 test('configuration collections are immutable', function () {
