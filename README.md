@@ -99,3 +99,7 @@ npm run verify
 - 单文件 Canvas 2D 引擎（420×740 设计分辨率自适应缩放），`wx.createCanvas` 与 DOM Canvas 共用渲染路径
 - 环境适配层封装触摸多点（`wx.onTouch*` / Pointer Events）、存储（`wx.setStorageSync` / localStorage）、音频（`wx.createWebAudioContext` / WebAudio）
 - 无构建步骤、无框架依赖；改完 `js/main.js` 双端即时生效
+
+
+### Boss 机甲武器
+Boss 战中哥哥变身为重装甲龙，弟弟变身为霸王龙。弟弟背负双弹舱重型火焰炮；炮管跟随玩家瞄准方向转动，火焰弹从背部炮口发射，炮口闪光与弹丸起点共用同一坐标计算。
