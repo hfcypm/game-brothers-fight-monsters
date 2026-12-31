@@ -1092,8 +1092,6 @@
   }
 
   function drawMechaBrothers() {
-    var left = MechaDinoSystem.pose(G.time, G.mechaMuzzleSide === 0 ? G.mechaMuzzleT : 0, G.mechaTransformT, G.mechaReturnT);
-    var right = MechaDinoSystem.pose(G.time, G.mechaMuzzleSide === 1 ? G.mechaMuzzleT : 0, G.mechaTransformT, G.mechaReturnT);
     drawMechaDino(bike.x - 34, bike.y - 2, 0, '#42c7e8', '#2478b8');
     drawMechaDino(bike.x + 34, bike.y - 2, 1, '#ffad54', '#e87535');
     if (G.mechaTransformT > 0) {
