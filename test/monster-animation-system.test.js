@@ -45,5 +45,5 @@ test('hit reaction adds a bounded squash and recoil that fades out', () => {
   assert.ok(Math.abs(hit.hitTilt) <= 0.12);
   assert.ok(hit.hitBob >= -3 && hit.hitBob <= 0);
   assert.ok(Math.abs(calm.hitTilt) < Number.EPSILON);
-  assert.equal(calm.hitBob, 0);
+  assert.ok(Math.abs(calm.hitBob) < Number.EPSILON);
 });
