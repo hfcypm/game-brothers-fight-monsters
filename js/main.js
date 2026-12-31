@@ -850,7 +850,9 @@
       // Static vector fallback for platforms that cannot decode the sprite sheet.
     } else if (m.type === 'gulu') drawGulu(m);
     else if (m.type === 'mosquito') drawMosquito(m, pose);
-    else if (m.type === 'homework') drawHomework(m);
+    else if (m.type === 'homework' && drawLoadedAsset('monsterHomework', -m.r * 1.45, -m.r * 1.45, m.r * 2.9, m.r * 2.9)) {
+      // The illustrated homework monster is optional; keep the animated Canvas fallback.
+    } else if (m.type === 'homework') drawHomework(m);
     else drawBoss(m, pose);
 
     if (m.flash > 0) { ctx.globalAlpha = Math.min(1, m.flash * 6); ctx.fillStyle = '#fff'; circle(0, 0, m.r + 3); ctx.fill(); ctx.globalAlpha = 1; }
