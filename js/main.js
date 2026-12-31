@@ -699,9 +699,9 @@
     ctx.scale(squash, 2 - squash > 1.12 ? 1.12 : 2 - squash);
     // 影子
     ctx.restore();
-    ctx.save(); ctx.translate(m.x, m.y);
+    ctx.save(); ctx.translate(m.x, m.y + pose.bob);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
-    ctx.scale(squash, 1 / squash);
+    ctx.scale(squash, pose.bodyScaleY);
 
     if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
       // Original vector renderer remains the fallback when an image cannot load.
