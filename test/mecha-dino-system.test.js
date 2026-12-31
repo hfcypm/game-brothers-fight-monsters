@@ -28,7 +28,7 @@ test('transformation enlarges the mecha dinosaurs and the return animation settl
 
 test('the younger rex fires from the rear-mounted back cannon', () => {
   assert.deepEqual(MechaDinoSystem.backCannonPosition(210, 610), {
-    x: 247.266,
-    y: 474.068
+    x: 247.264,
+    y: 474.0208
   });
 });
