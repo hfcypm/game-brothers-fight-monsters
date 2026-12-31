@@ -194,7 +194,7 @@
 
   /* ================= 6. 流程控制 ================= */
   function setMenu() {
-    G.state = ST_MENU; G.overlay = null;
+    G.state = ST_MENU; G.overlay = null; G.shieldT = 0;
     selectChapter = clamp(S.unlocked - 1, 0, 2);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     G.boss = null; G.bossAlive = false;
