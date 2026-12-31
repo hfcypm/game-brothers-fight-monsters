@@ -60,3 +60,15 @@ test('homework bonus, skill energy, combo milestone, and energy cap are retained
     baseGain: 25, comboBonus: 40
   });
 });
+
+test('brothers ultimate deals a quarter of boss maximum health but never skips the boss fight', function () {
+  var boss = { type: 'boss', hp: 24, maxHp: 24 };
+  assert.equal(combat.calculateBossSkillDamage(boss), 6);
+  boss.hp = 8;
+  assert.equal(combat.calculateBossSkillDamage(boss), 6);
+  boss.hp = 2;
+  assert.equal(combat.calculateBossSkillDamage(boss), 1);
+  boss.hp = 1;
+  assert.equal(combat.calculateBossSkillDamage(boss), 0);
+  assert.equal(combat.calculateBossSkillDamage({ type: 'gulu', hp: 3, maxHp: 3 }), 0);
+});
