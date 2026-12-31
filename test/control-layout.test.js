@@ -16,6 +16,13 @@ test('keeps the skill button outside the joystick touch radius', function () {
   assert.ok(distance > ControlLayout.SKILL.radius + ControlLayout.JOYSTICK.hitRadius);
 });
 
+test('keeps the joystick lower and farther right than the rider play area', function () {
+  assert.ok(ControlLayout.JOYSTICK.y >= 620);
+  assert.ok(ControlLayout.JOYSTICK.x >= 340);
+  assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
+  assert.ok(ControlLayout.JOYSTICK.x + ControlLayout.JOYSTICK.radius <= 420);
+});
+
 test('shows first-run control hints only during the opening seconds', function () {
   assert.equal(ControlLayout.TUTORIAL_SECONDS, 6);
 });
