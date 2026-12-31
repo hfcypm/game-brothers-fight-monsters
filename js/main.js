@@ -1561,6 +1561,14 @@
   }
   function onUp(id) { input.endPointer(id); }
 
+  // Losing the foreground must stop gameplay and release every held control.
+  // Returning to the app deliberately leaves the run paused until the player resumes.
+  function pauseForLifecycle() {
+    G = GameSession.pause(G);
+    input.clearKeys();
+    input.releaseBikePointer();
+  }
+
   if (isWX) {
     wx.onTouchStart(function (e) {
       (e.changedTouches || []).forEach(function (t) { onDown(t.clientX, t.clientY, t.identifier); });
@@ -1574,7 +1582,7 @@
     wx.onTouchCancel(function (e) {
       (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
     });
-    if (wx.onHide) wx.onHide(function () { G = GameSession.pause(G); input.releaseBikePointer(); });
+    if (wx.onHide) wx.onHide(pauseForLifecycle);
     if (wx.onShow) wx.onShow(function () { ensureAudio(); });
     // 好友圈/聊天分享入口文案池（接入转发能力后生效）
     if (wx.onShareAppMessage) wx.onShareAppMessage(function () { return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] }; });
@@ -1595,9 +1603,10 @@
     window.addEventListener('keyup', function (e) {
       input.keyUp(e.key);
     });
-    window.addEventListener('blur', function () { input.clearKeys(); input.releaseBikePointer(); });
+    window.addEventListener('blur', pauseForLifecycle);
+    window.addEventListener('pagehide', pauseForLifecycle);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { G = GameSession.pause(G); input.clearKeys(); input.releaseBikePointer(); }
+      if (document.hidden) pauseForLifecycle();
     });
   }
 
