@@ -1476,7 +1476,7 @@
     wx.onTouchCancel(function (e) {
       (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
     });
-    if (wx.onHide) wx.onHide(function () { G = GameSession.pause(G); });
+    if (wx.onHide) wx.onHide(function () { G = GameSession.pause(G); input.releaseBikePointer(); });
     if (wx.onShow) wx.onShow(function () { ensureAudio(); });
     // 好友圈/聊天分享入口文案池（接入转发能力后生效）
     if (wx.onShareAppMessage) wx.onShareAppMessage(function () { return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] }; });
