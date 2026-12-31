@@ -29,7 +29,7 @@ test('aligns the shooting circle and joystick on one horizontal line', function 
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
 });
 
-test('keeps the joystick farther right than the rider play area', function () {
+test('keeps both control circles inside the play area', function () {
   assert.ok(ControlLayout.JOYSTICK.x >= ControlLayout.JOYSTICK.radius);\n  assert.ok(ControlLayout.SHOOT.x + ControlLayout.SHOOT.radius <= 420);
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
   assert.ok(ControlLayout.JOYSTICK.x + ControlLayout.JOYSTICK.radius <= 420);
