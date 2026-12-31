@@ -70,7 +70,9 @@
     ? require('./core/monster-animation-system.js') : window.GameMonsterAnimation;
   var GameEffects = (typeof module === 'object' && module.exports)
     ? require('./core/effects-system.js') : window.GameEffects;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects) throw new Error('Game modules failed to load');
+  var ProjectileVisuals = (typeof module === 'object' && module.exports)
+    ? require('./core/projectile-visual-system.js') : window.ProjectileVisuals;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -1190,12 +1192,26 @@
     pickups.forEach(drawPickup);
     var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(drawMonster);
-    // 子弹
+    // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     bullets.forEach(function (b) {
-      ctx.strokeStyle = 'rgba(255,233,138,0.6)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.fillStyle = '#c9a86a'; circle(b.x, b.y, 5); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)'; circle(b.x - 1.5, b.y - 1.5, 1.8); ctx.fill();
+      var pose = ProjectileVisuals.pose(b);
+      if (pose.alpha <= 0) return;
+      var ux = Math.cos(pose.angle), uy = Math.sin(pose.angle);
+      var tailX = b.x - ux * pose.trailLength, tailY = b.y - uy * pose.trailLength;
+      ctx.save();
+      ctx.globalAlpha = pose.alpha;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,190,54,0.24)'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,239,164,0.92)'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,211,91,0.34)';
+      circle(b.x, b.y, pose.radius + 4); ctx.fill();
+      ctx.fillStyle = '#ffd75e'; circle(b.x, b.y, pose.radius); ctx.fill();
+      drawStar(b.x, b.y, pose.radius + 1.5, b.t * 8, '#fff8ce');
+      drawStar(b.x - ux * pose.trailLength * 0.55, b.y - uy * pose.trailLength * 0.55,
+        pose.radius * 0.62, -b.t * 6, '#ffffff');
+      ctx.restore();
     });
     drawBike(bike.x, bike.y, 1);
     // 大招全屏闪光
