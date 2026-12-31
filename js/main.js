@@ -425,10 +425,8 @@
     for (var i = bullets.length - 1; i >= 0; i--) {
       var b = bullets[i]; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
       var hit = false;
-      for (var j = monsters.length - 1; j >= 0; j--) {
-        var m = CollisionSystem.findBulletTarget(b, monsters);
-        if (m) { damageMonster(m, 1); hit = true; break; }
-      }
+      var m = CollisionSystem.findBulletTarget(b, monsters);
+      if (m) { damageMonster(m, 1); hit = true; }
       if (hit || b.t > b.life || b.x < -20 || b.x > DESIGN_W + 20 || b.y < -30 || b.y > DESIGN_H + 30) {
         if (!hit) burst(b.x, b.y, 2, '#d9c9a3');
         bullets.splice(i, 1);
