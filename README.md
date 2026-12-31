@@ -22,7 +22,7 @@ python3 -m http.server 8080
 
 1. 打开**微信开发者工具** → 导入项目 → 选择本仓库根目录
 2. 项目类型选「小游戏」，AppID 先用测试号（`touristappid` 已在 `project.config.json` 中预填，正式发布时替换为你自己的 AppID）
-3. 点「编译」即可在模拟器/真机预览调试；真机调试扫码后在手机上试玩：右侧半透明摇杆控制自行车，左侧点击怪物发射弹弓；双人同屏时哥哥操作右侧摇杆、弟弟操作左侧射击。
+3. 点「编译」即可在模拟器/真机预览调试；真机调试扫码后在手机上试玩：普通路段右侧半透明摇杆控制自行车，左侧点击怪物发射弹弓；Boss 战自动变身为双机甲霸王龙，仍由右侧摇杆控制移动、左侧点击发射能量弹。
 
 项目结构：
 
@@ -33,7 +33,7 @@ python3 -m http.server 8080
 ├── project.config.json # 开发者工具配置
 ├── js/
 │   ├── main.js         # 当前游戏编排与 Canvas 场景（持续拆分中）
-│   ├── core/\n│   │   └── mecha-dino-system.js # Boss 战机甲霸王龙嘴部发射点与动画姿态\n│   ├── config/
+│   ├── core/\n│   │   ├── mecha-dino-system.js # Boss 战机甲霸王龙嘴部发射点与动画姿态\n│   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则\n│   ├── config/
 │   │   └── game-config.js # 章节、文案与颜色等只读配置
 │   ├── core/
 │   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则
