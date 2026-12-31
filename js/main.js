@@ -77,7 +77,9 @@
     ? require('./core/projectile-visual-system.js') : window.ProjectileVisuals;
   var JourneySystem = (typeof module === 'object' && module.exports)
     ? require('./core/journey-system.js') : window.JourneySystem;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem) throw new Error('Game modules failed to load');
+  var MechaDinoSystem = (typeof module === 'object' && module.exports)
+    ? require('./core/mecha-dino-system.js') : window.MechaDinoSystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem || !MechaDinoSystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -262,6 +264,7 @@
     G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
+    G.mechaTransformT = 0; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaMuzzleSide = 0; G.mechaShotSide = 0;
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     input.releaseBikePointer();
     addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
@@ -362,8 +365,14 @@
     b.phase3 = false;
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
+    G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
     addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
+    addFloat(210, 430, '兄弟机甲霸王龙！张嘴发射！', '#8ff5ff', 20, 2.1);
+    addImpact(bike.x, bike.y, 18, 112, '#54e8ff', 0.78);
+    addImpact(bike.x, bike.y, 10, 82, '#ffb347', 0.62);
+    burst(bike.x - 34, bike.y - 24, 12, '#63eaff');
+    burst(bike.x + 34, bike.y - 24, 12, '#ffb45c');
     addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
     addImpact(b.x, b.y, 12, 82, '#ffe66d', 0.55);
     G.shakeT = Math.max(G.shakeT, 0.18);
@@ -395,10 +404,19 @@
     if (G.state !== ST_PLAY) return;
     if (G.shootCd > 0) return;
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
-    var origin = slingshotWorldPosition();
+    var origin;
+    if (G.bossAlive) {
+      var side = G.mechaShotSide === 1 ? 1 : 0;
+      origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, side);
+      G.mechaShotSide = side === 0 ? 1 : 0;
+      G.mechaMuzzleSide = side;
+      G.mechaMuzzleT = 0.22;
+    } else {
+      origin = slingshotWorldPosition();
+      bike.shotT = 0.16;
+    }
     var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
     for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
-    bike.shotT = 0.16;
     sfx.shoot();
   }
   function nearestMonster() {
@@ -426,7 +444,10 @@
     }
     if (m.type === 'boss') {
       G.bossAlive = false; G.boss = null;
+      G.mechaReturnT = 1.05;
       G.progress = 1;
+      addFloat(bike.x, bike.y - 104, '霸王龙机甲解除！兄弟继续骑车！', '#fff0a8', 18, 1.3);
+      addImpact(bike.x, bike.y, 14, 90, '#7df5ff', 0.65);
       burst(m.x, m.y, 30, '#7dff8a');
       sfx.bell();
     }
@@ -547,6 +568,9 @@
     G.invT = Math.max(0, G.invT - dt);
     G.comboT -= dt;
     if (G.comboT <= 0) G.combo = 0;
+    G.mechaTransformT = Math.max(0, (G.mechaTransformT || 0) - dt);
+    G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
+    G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -564,7 +588,7 @@
       addFloat(210, 250, G.bossAlive ? ch().bossName + '快撑不住啦！再加把劲！' : '前面就是下一站！再坚持一会儿！', '#ffd93b', 21, 2.2);
       sfx.bell();
     }
-    if (G.progress >= 1 && !G.bossAlive) { winRun(); return; }
+    if (G.progress >= 1 && !G.bossAlive && !(G.mechaReturnT > 0)) { winRun(); return; }
     G.scroll += dt * 150;
 
     // 章三进度到达 62% 召唤 Boss
@@ -589,7 +613,7 @@
     bike.lean = lerp(bike.lean, clamp((bike.x - px) * 0.10, -0.28, 0.28), Math.min(1, dt * 8));
 
     // 生成怪怪 / 拾取物 / 井盖
-    if (!G.bossAlive) {
+    if (!G.bossAlive && !(G.mechaReturnT > 0)) {
       G.spawnT -= dt;
       if (G.spawnT <= 0) {
         spawnMonster();
@@ -597,7 +621,7 @@
       }
     }
     if (Math.random() < dt * (G.bossAlive ? 0.10 : 0.16)) spawnPickup();
-    if (!G.bossAlive && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
+    if (!G.bossAlive && !(G.mechaReturnT > 0) && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
 
     // 子弹
     for (var i = bullets.length - 1; i >= 0; i--) {
@@ -997,6 +1021,105 @@
 
     ctx.restore(); ctx.globalAlpha = 1;
   }
+  function drawMechaDino(x, y, side, bodyColor, armorColor) {
+    var firing = G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0;
+    var pose = MechaDinoSystem.pose(G.time, firing, G.mechaTransformT, G.mechaReturnT);
+    var sc = 0.88 * pose.scale;
+    ctx.save();
+    ctx.translate(x, y + pose.bob + pose.recoil * 0.35);
+    ctx.scale(sc, sc);
+    if (G.invT > 0 && G.state === ST_PLAY) ctx.globalAlpha = 0.55 + Math.sin(G.time * 38) * 0.25;
+
+    // Soft shadow and a chunky tail with colorful armor plates.
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ellipse(0, 45, 28, 7); ctx.fill();
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = 13; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(side === 0 ? -12 : 12, 20); ctx.quadraticCurveTo(side === 0 ? -34 : 34, 34, side === 0 ? -39 : 39, 48); ctx.stroke();
+    ctx.fillStyle = armorColor;
+    for (var ti = 0; ti < 3; ti++) {
+      var tx = (side === 0 ? -1 : 1) * (20 + ti * 7);
+      circle(tx, 31 + ti * 5, 4.5 - ti * 0.6); ctx.fill();
+    }
+
+    // Stubby legs and broad armored body keep the silhouette friendly, not scary.
+    ctx.fillStyle = '#25304f';
+    rr(-20, 18, 15, 24, 6); ctx.fill(); rr(5, 18, 15, 24, 6); ctx.fill();
+    ctx.fillStyle = armorColor;
+    rr(-22, 34, 19, 9, 4); ctx.fill(); rr(3, 34, 19, 9, 4); ctx.fill();
+    ctx.fillStyle = bodyColor; ellipse(0, 5, 25, 29); ctx.fill();
+    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3.5; ellipse(0, 5, 25, 29); ctx.stroke();
+    ctx.fillStyle = armorColor; rr(-15, -7, 30, 29, 10); ctx.fill();
+    ctx.strokeStyle = '#fff2c4'; ctx.lineWidth = 2; rr(-15, -7, 30, 29, 10); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (var pi = 0; pi < 3; pi++) { rr(-8, -1 + pi * 7, 16, 3, 1.5); ctx.fill(); }
+
+    // Tiny arms with rounded shoulder joints.
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-19, -5); ctx.lineTo(-29, 7); ctx.moveTo(19, -5); ctx.lineTo(29, 7); ctx.stroke();
+    ctx.fillStyle = armorColor; circle(-29, 8, 6); ctx.fill(); circle(29, 8, 6); ctx.fill();
+
+    // Neck and oversized T-rex head.
+    ctx.fillStyle = bodyColor; rr(-13, -31, 26, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; rr(-13, -31, 26, 30, 10); ctx.stroke();
+    ctx.fillStyle = bodyColor; ellipse(0, -34, 25, 22); ctx.fill();
+    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3.5; ellipse(0, -34, 25, 22); ctx.stroke();
+    ctx.fillStyle = armorColor;
+    ctx.beginPath(); ctx.moveTo(-17, -48); ctx.lineTo(-11, -61); ctx.lineTo(-3, -49); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(17, -48); ctx.lineTo(11, -61); ctx.lineTo(3, -49); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff4c8'; circle(-10, -40, 7.5); ctx.fill(); circle(10, -40, 7.5); ctx.fill();
+    ctx.fillStyle = '#202844'; circle(-8, -40, 3.2); ctx.fill(); circle(8, -40, 3.2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; circle(-9, -42, 1.3); ctx.fill(); circle(7, -42, 1.3); ctx.fill();
+    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-17, -50); ctx.lineTo(-7, -52); ctx.moveTo(17, -50); ctx.lineTo(7, -52); ctx.stroke();
+
+    // Big hinged mouth: it opens wide on each shot, showing rounded baby teeth.
+    var jaw = pose.jawOpen;
+    ctx.fillStyle = '#30233f'; ellipse(0, -27, 17, 5 + jaw * 8); ctx.fill();
+    ctx.fillStyle = '#fff8dd';
+    for (var tooth = 0; tooth < 4; tooth++) {
+      var toothX = -11 + tooth * 7;
+      ctx.beginPath(); ctx.moveTo(toothX, -30); ctx.lineTo(toothX + 3, -30); ctx.lineTo(toothX + 1.5, -25 + jaw * 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = bodyColor; ctx.beginPath();
+    ctx.moveTo(-16, -27); ctx.quadraticCurveTo(0, -20 + jaw * 13, 16, -27);
+    ctx.quadraticCurveTo(13, -17 + jaw * 15, 0, -18 + jaw * 15);
+    ctx.quadraticCurveTo(-13, -17 + jaw * 15, -16, -27); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ff9eb5'; ellipse(0, -19 + jaw * 13, 5, 2.5); ctx.fill();
+
+    // Nose lights and a glowing forehead badge identify the two brothers.
+    ctx.fillStyle = '#202844'; circle(-6, -30, 2); ctx.fill(); circle(6, -30, 2); ctx.fill();
+    ctx.fillStyle = '#fff1a8'; circle(0, -57, 4.5); ctx.fill();
+    ctx.fillStyle = '#ffffff'; circle(-1.2, -58.2, 1.5); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMechaBrothers() {
+    drawMechaDino(bike.x - 34, bike.y - 2, 0, '#42c7e8', '#2478b8');
+    drawMechaDino(bike.x + 34, bike.y - 2, 1, '#ffad54', '#e87535');
+    if (G.mechaTransformT > 0) {
+      var alpha = Math.min(0.8, G.mechaTransformT / 1.25);
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#a5f7ff'; ctx.lineWidth = 3;
+      circle(bike.x - 34, bike.y - 2, 58 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
+      ctx.strokeStyle = '#ffd77a'; circle(bike.x + 34, bike.y - 2, 58 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
+      drawStar(bike.x, bike.y - 62, 13 + alpha * 5, G.time * 4, '#fff7bb');
+      ctx.restore();
+    }
+  }
+
+  function drawMechaMuzzleFlash() {
+    if (!(G.mechaMuzzleT > 0) || !G.bossAlive) return;
+    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, G.mechaMuzzleSide);
+    var alpha = Math.min(1, G.mechaMuzzleT / 0.22);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(255,239,153,0.42)';
+    circle(origin.x, origin.y, 15 + (1 - alpha) * 12); ctx.fill();
+    ctx.strokeStyle = '#fff8c7'; ctx.lineWidth = 3;
+    circle(origin.x, origin.y, 8 + (1 - alpha) * 9); ctx.stroke();
+    drawStar(origin.x, origin.y, 10 + (1 - alpha) * 5, G.time * 10, '#ffffff');
+    ctx.restore();
+  }
+
   function drawWheel(x, y, r, rotation) {
     ctx.fillStyle = '#23223a'; circle(x, y, r); ctx.fill();
     ctx.fillStyle = '#45406e'; circle(x, y, r - 5); ctx.fill();
@@ -1580,8 +1703,10 @@
     pickups.forEach(drawPickup);
     var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(drawMonster);
-    drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
-    drawSlingshotLaunchFlash();
+    if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
+    else drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
+    if (G.bossAlive) drawMechaMuzzleFlash();
+    else drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
     bullets.forEach(function (b) {
@@ -1592,13 +1717,13 @@
       ctx.save();
       ctx.globalAlpha = pose.alpha;
       ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(255,190,54,0.24)'; ctx.lineWidth = 10;
+      ctx.strokeStyle = G.bossAlive ? 'rgba(85,232,255,0.34)' : 'rgba(255,190,54,0.24)'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,239,164,0.92)'; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = G.bossAlive ? 'rgba(255,244,185,0.98)' : 'rgba(255,239,164,0.92)'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,211,91,0.34)';
+      ctx.fillStyle = G.bossAlive ? 'rgba(70,225,255,0.42)' : 'rgba(255,211,91,0.34)';
       circle(b.x, b.y, pose.radius + 4); ctx.fill();
-      ctx.fillStyle = '#ffd75e'; circle(b.x, b.y, pose.radius); ctx.fill();
+      ctx.fillStyle = G.bossAlive ? '#67eaff' : '#ffd75e'; circle(b.x, b.y, pose.radius); ctx.fill();
       drawStar(b.x, b.y, pose.radius + 1.5, b.t * 8, '#fff8ce');
       drawStar(b.x - ux * pose.trailLength * 0.55, b.y - uy * pose.trailLength * 0.55,
         pose.radius * 0.62, -b.t * 6, '#ffffff');
