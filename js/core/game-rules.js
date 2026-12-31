@@ -16,8 +16,8 @@
     }).slice(0, maxEntries);
   }
   function chapterMapStatus(index, unlockedCount, starRecords) {
-    var chapterIndex = Math.floor(clampNumber(index, 0, 5));
-    var unlocked = Math.max(1, Math.min(6, Math.floor(clampNumber(unlockedCount, 1, 6))));
+    var chapterIndex = Math.floor(clampNumber(index, 0, 7));
+    var unlocked = Math.max(1, Math.min(8, Math.floor(clampNumber(unlockedCount, 1, 8))));
     var stars = clampNumber(starRecords && starRecords[String(chapterIndex)] || 0, 0, 3);
     return { unlocked: chapterIndex < unlocked, completed: stars > 0, stars: stars };
   }
