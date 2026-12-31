@@ -47,22 +47,13 @@
     window.addEventListener('resize', resize);
   }
 
-  /* 本地存档：网页 localStorage / 微信 wx 存储 */
-  var store = {
-    get: function (key, def) {
-      try {
-        var raw = isWX ? wx.getStorageSync(key) : window.localStorage.getItem(key);
-        if (raw === '' || raw == null) return def;
-        return JSON.parse(raw);
-      } catch (e) { return def; }
-    },
-    set: function (key, val) {
-      try {
-        if (isWX) wx.setStorageSync(key, JSON.stringify(val));
-        else window.localStorage.setItem(key, JSON.stringify(val));
-      } catch (e) { /* 存不下也别崩，继续玩 */ }
-    }
-  };
+  /* Platform and pure-domain modules are shared by WeChat and browser builds. */
+  var GameStorage = (typeof module === 'object' && module.exports)
+    ? require('./platform/storage.js') : window.GameStorage;
+  var GameRules = (typeof module === 'object' && module.exports)
+    ? require('./core/game-rules.js') : window.GameRules;
+  if (!GameStorage || !GameRules) throw new Error('Game modules failed to load');
+  var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -194,7 +185,7 @@
     combo: 0, comboT: 0, energy: 0, lights: 0,
     spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shakeT: 0, flashT: 0,
     bossSpawned: false, bossAlive: false, bossMinionT: 0, boss: null,
-    reviveUsed: false, failTitle: FAIL_TITLES[0], endStars: 0,
+    shareUsed: false, failTitle: FAIL_TITLES[0], endStars: 0,
     overlay: null,                          // help | board
     hintT: 0
   };
@@ -226,7 +217,7 @@
     G.combo = 0; G.comboT = 0; G.bestCombo = 0; G.energy = 0; G.lights = 0;
     G.spawnT = 0.6; G.shootCd = 0; G.rapidT = 0; G.invT = 0; G.shakeT = 0; G.flashT = 0;
     G.bossSpawned = false; G.bossAlive = false; G.boss = null; G.bossMinionT = 3;
-    G.reviveUsed = false; G.hintT = 6;
+    G.shareUsed = false; G.hintT = 6;
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     bikeTouchId = null;
@@ -235,15 +226,13 @@
     sfx.bell();
   }
   function recordScore() {
-    S.scores.push({ score: G.score, ch: G.chapter + 1, dist: Math.round(G.progress * 100) });
-    S.scores.sort(function (a, b) { return b.score - a.score; });
-    S.scores = S.scores.slice(0, 5);
+    S.scores = GameRules.rankScores(S.scores, { score: G.score, ch: G.chapter + 1, dist: Math.round(G.progress * 100) }, 5);
     if (G.score > S.best) S.best = G.score;
   }
   function winRun() {
     if (G.state !== ST_PLAY) return;
     G.state = ST_WIN;
-    G.endStars = G.hearts >= 3 ? 3 : (G.hearts === 2 ? 2 : 1);
+    G.endStars = GameRules.starsForHearts(G.hearts);
     var key = String(G.chapter);
     if (!S.stars[key] || G.endStars > S.stars[key]) S.stars[key] = G.endStars;
     S.unlocked = Math.max(S.unlocked, Math.min(3, G.chapter + 2));
@@ -258,16 +247,6 @@
     G.failTitle = FAIL_TITLES[irand(0, FAIL_TITLES.length - 1)];
     recordScore(); persist();
     sfx.sad();
-  }
-  function revive() {
-    G.reviveUsed = true;
-    G.state = ST_PLAY;
-    G.hearts = 2; G.invT = 2; G.combo = 0;
-    G.progress = Math.max(0, G.progress - 0.08);
-    monsters = monsters.filter(function (m) { return m.type === 'boss'; });
-    manholes = []; bullets = [];
-    addFloat(210, 330, '满血复活！继续追光！', '#7dff8a', 26, 1.6);
-    sfx.power();
   }
   function shareGame(title) {
     title = title || SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)];
@@ -1147,8 +1126,8 @@
     text('得分 ⭐ ' + G.score + '   最高 🏆 ' + S.best, 210, 338, 17, '#8a7f72', 'center', false);
     text('车可以倒，兄弟不能散！', 210, 374, 17, '#1b9a8d', 'center', true);
     drawButton('again', 70, 400, 280, 54, '🔄 再来一局', { color: '#ff9a3d', dark: '#e0641e', size: 22 });
-    if (!G.reviveUsed) drawButton('revive', 70, 466, 280, 54, '🍉 分享复活（+2 爱心）', { color: '#37c978', dark: '#23965a', size: 20 });
-    drawButton('homeBtn2', 70, 532 - (G.reviveUsed ? 66 : 0), 280, 50, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 20 });
+    if (!G.shareUsed) drawButton('shareHelp', 70, 466, 280, 54, '📣 叫兄弟来挑战', { color: '#37c978', dark: '#23965a', size: 20 });
+    drawButton('homeBtn2', 70, 532 - (G.shareUsed ? 66 : 0), 280, 50, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 20 });
   }
   function drawWinOverlay() {
     drawPlaySceneOnly();
@@ -1277,7 +1256,7 @@
     }
     if (G.state === ST_OVER) {
       if (id === 'again') startRun(G.chapter, G.mode);
-      else if (id === 'revive') { shareGame('我兄弟被打趴了，你来替我打！'); revive(); }
+      else if (id === 'shareHelp') { G.shareUsed = true; shareGame('我兄弟被打趴了，你来替我打！'); }
       else if (id === 'homeBtn2') setMenu();
       return;
     }
