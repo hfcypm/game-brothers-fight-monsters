@@ -1471,11 +1471,37 @@
       else text('点我出发', stop.x, stop.y + 54, 9, '#fff3b0', 'center', true);
 
       if (selected) {
-        // The brothers' bike marks the currently selected destination.
-        if (!drawLoadedAsset('heroBike', stop.x - 34, stop.y - 61, 68, 47)) {
-          ctx.fillStyle = '#2d5e9d'; circle(stop.x, stop.y - 38, 12); ctx.fill();
-          ctx.fillStyle = '#ffd45e'; circle(stop.x - 12, stop.y - 38, 7); ctx.fill(); circle(stop.x + 12, stop.y - 38, 7); ctx.fill();
-        }
+        // A large bouncing arrow makes the next playable stop unmistakable.
+        var arrowBounce = Math.sin(G.time * 6) * 7;
+        var arrowX = stop.x;
+        var arrowY = stop.y - 43 + arrowBounce;
+        ctx.save();
+        ctx.shadowColor = 'rgba(255, 111, 55, 0.65)';
+        ctx.shadowBlur = 13;
+        ctx.fillStyle = '#fff1a1';
+        ctx.strokeStyle = '#a84435';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(arrowX, arrowY + 22);
+        ctx.lineTo(arrowX - 18, arrowY + 1);
+        ctx.lineTo(arrowX - 7, arrowY + 1);
+        ctx.lineTo(arrowX - 7, arrowY - 17);
+        ctx.lineTo(arrowX + 7, arrowY - 17);
+        ctx.lineTo(arrowX + 7, arrowY + 1);
+        ctx.lineTo(arrowX + 18, arrowY + 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#fff4b5';
+        rr(stop.x - 43, stop.y - 83 + arrowBounce, 86, 19, 9);
+        ctx.fill();
+        ctx.strokeStyle = '#a84435';
+        ctx.lineWidth = 1.5;
+        rr(stop.x - 43, stop.y - 83 + arrowBounce, 86, 19, 9);
+        ctx.stroke();
+        text('点这里出发！', stop.x, stop.y - 69 + arrowBounce, 10.5, '#91422f', 'center', true);
       }
       buttons.push({ id: 'mapChapter' + index, x: stop.x - 48, y: stop.y - 18, w: 96, h: 82 });
     });
