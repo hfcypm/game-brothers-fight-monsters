@@ -23,6 +23,9 @@
       scarfWave: Math.sin(t * 10) * 4,
       blink: Math.sin(t * 0.9) > 0.97,
       shotRecoil: recoil,
+      slingPull: recoil * 6,
+      slingAimDip: recoil * 2,
+      shotSpark: clamp(shot / 0.06, 0, 1),
       damageFlash: invincible > 0 && Math.floor(t * 12) % 2 === 0
     };
   }

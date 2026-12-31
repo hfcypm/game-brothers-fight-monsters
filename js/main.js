@@ -693,13 +693,21 @@
     ctx.strokeStyle = '#2b2b3a'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(0, -4, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); // 微笑
     ctx.fillStyle = 'rgba(255,143,163,0.65)'; circle(-10, -3, 3.2); ctx.fill(); circle(10, -3, 3.2); ctx.fill();
-    // 弹弓（右手）
+    // 弹弓：弟弟拉弦瞄准，松弦后出现短促星光；只改变绘制姿势。
+    var slingX = 27 - pose.slingPull;
+    var slingY = -4 + pose.slingAimDip;
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(27 - pose.shotRecoil * 3, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(slingX, slingY); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(27, -4); ctx.lineTo(21, -16); ctx.moveTo(27, -4); ctx.lineTo(34, -14); ctx.stroke();
-    if (bike.shotT > 0) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(21, -16); ctx.lineTo(27, -8); ctx.lineTo(34, -14); ctx.stroke();
+    ctx.strokeStyle = '#f7d9a2'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(21, -16); ctx.lineTo(slingX, slingY); ctx.lineTo(34, -14); ctx.stroke();
+    ctx.fillStyle = '#d7b47a'; circle(slingX, slingY, 3); ctx.fill();
+    if (pose.shotSpark > 0.01) {
+      ctx.globalAlpha = pose.shotSpark;
+      ctx.fillStyle = '#fff2a8'; circle(39, -19, 3 + pose.shotSpark * 3); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(35, -19); ctx.lineTo(43, -19); ctx.moveTo(39, -23); ctx.lineTo(39, -15); ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     // 飘动的小围巾（速度感）
     ctx.fillStyle = '#ff5a4e';
