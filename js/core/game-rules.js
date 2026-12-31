@@ -15,10 +15,16 @@
       return (right.score || 0) - (left.score || 0);
     }).slice(0, maxEntries);
   }
+  function comboBonus(combo) {
+    return combo > 0 && combo % 8 === 0 ? 40 : 0;
+  }
+  function isBossEnraged(hp, maxHp) {
+    return maxHp > 0 && hp <= maxHp * 0.5;
+  }
   function clampNumber(value, min, max) {
     var number = Number(value);
     if (!Number.isFinite(number)) return min;
     return Math.max(min, Math.min(max, number));
   }
-  return { starsForHearts: starsForHearts, rankScores: rankScores, clampNumber: clampNumber };
+  return { starsForHearts: starsForHearts, rankScores: rankScores, comboBonus: comboBonus, isBossEnraged: isBossEnraged, clampNumber: clampNumber };
 }));
