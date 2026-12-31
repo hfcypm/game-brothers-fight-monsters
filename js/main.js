@@ -4,7 +4,7 @@
  *
  * 简化版设计（v1 可玩原型）：
  * - 一局约 35~50 秒：拖小车躲怪 + 点怪怪打怪，3 秒上手
- * - 单人：右手拇指摇杆驾驶、左侧点击射击；双人：哥哥右手摇杆驾驶、弟弟左手点击射击
+ * - 单人：左手拇指摇杆驾驶、右侧点击射击；双人：哥哥左手摇杆驾驶、弟弟右手点击射击
  * - 3 章（巷子口 / 夜市街 / 外婆家）、3 种萌怪 + 1 个 Boss、3 种拾取物、1 个合体大招
  * - 打倒怪怪点亮路灯，进度条一路追光到外婆家；3 颗爱心，撞怪/井盖扣 1 颗
  */
@@ -1489,8 +1489,8 @@
     panel(36, 140, 348, 440);
     text('怎么玩？30 秒学会', 210, 182, 26, '#e0641e', 'center', true);
     var rows = [
-      ['🕹️', '拖右边圆盘驾驶', '拇指按住圆盘，向想去的方向拖'],
-      ['👆', '点左边发射弹弓', '点中怪怪更准，点空处会自动瞄准'],
+      ['🕹️', '拖左边圆盘驾驶', '拇指按住圆盘，向想去的方向拖'],
+      ['👆', '点右边发射弹弓', '点中怪怪更准，点空处会自动瞄准'],
       ['💡', '捡路灯和西瓜', '西瓜能补回一颗爱心'],
       ['🌶️', '吃到辣条', '一段时间内可以连续快速射击'],
       ['🛡️', '捡到护盾', '护盾能抵挡一次碰撞'],
@@ -1502,7 +1502,7 @@
       text(rows[i][1], 104, y - 9, 17, '#2b2b3a', 'left', true);
       text(rows[i][2], 104, y + 12, 14, '#8a7f72', 'left', false);
     }
-    text('双人玩法：哥哥右侧摇杆，弟弟左侧射击', 210, 462, 15, '#1b9a8d', 'center', true);
+    text('双人玩法：哥哥左侧摇杆，弟弟右侧射击', 210, 462, 15, '#1b9a8d', 'center', true);
     text('单人也能玩：左右区域由自己交替操作', 210, 484, 13, '#8a7f72', 'center', false);
     drawButton('closeOverlay', 120, 508, 180, 50, '知道啦，出发！', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
   }
@@ -1814,7 +1814,7 @@
     if (G.rapidT > 0) chip(146, hudChipY, 128, 30, '🌶️ 辣条暴走 ' + Math.ceil(G.rapidT) + 's', 'rgba(230,57,70,0.9)');
     if (G.shieldT > 0) chip(146, hudChipY + 36, 128, 28, '🛡️ 护盾 ' + Math.ceil(G.shieldT) + 's', 'rgba(35,145,190,0.92)');
 
-    // 合体技按钮移至左下角，给右侧方向摇杆留出完整拇指操作区。
+    // 合体技按钮放在左侧摇杆上方，避免侵占右侧射击操作区。
     var sx = ControlLayout.SKILL.x, sy = ControlLayout.SKILL.y, sr = ControlLayout.SKILL.radius;
     var ready = G.energy >= 100;
     ctx.save();
@@ -1833,8 +1833,8 @@
 
     // 操作提示由两个醒目的圆形触控区承担，移除底部椭圆文字条，避免重复和遮挡。
   }
-  // 左侧固定的大圆形射击区：整个圆盘都是清晰的拇指操作提示。
-  // 实际左侧触控仍保留点怪/点空白自动瞄准，避免孩子必须精准点中圆心。
+  // 右侧固定的大圆形射击区：与左侧摇杆保持 1:1 的可见直径。
+  // 右侧触控保留点怪/点空白自动瞄准，避免孩子必须精准点中圆心。
   function drawShootZone() {
     var zone = ControlLayout.SHOOT;
     var pulse = 0.5 + 0.5 * Math.sin(G.time * 3.2);
@@ -1874,27 +1874,27 @@
     if (G.hintT <= 0 || G.runT >= ControlLayout.TUTORIAL_SECONDS) return;
     var fade = Math.min(1, G.hintT);
     var pulse = 0.5 + 0.5 * Math.sin(G.time * 5);
-    var leftX = ControlLayout.SHOOT.x, leftY = ControlLayout.SHOOT.y;
+    var shootX = ControlLayout.SHOOT.x, shootY = ControlLayout.SHOOT.y;
     var joy = ControlLayout.JOYSTICK;
     ctx.save();
     ctx.globalAlpha = fade * (0.48 + pulse * 0.28);
     ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 3;
-    circle(leftX, leftY, ControlLayout.SHOOT.radius + 8 + pulse * 7); ctx.stroke();
+    circle(shootX, shootY, ControlLayout.SHOOT.radius + 8 + pulse * 7); ctx.stroke();
     ctx.fillStyle = 'rgba(255,217,59,0.10)';
-    circle(leftX, leftY, ControlLayout.SHOOT.radius + pulse * 3); ctx.fill();
+    circle(shootX, shootY, ControlLayout.SHOOT.radius + pulse * 3); ctx.fill();
     circle(joy.x, joy.y, joy.radius + 12 + pulse * 7); ctx.stroke();
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = fade;
-    text('👆', leftX, leftY - 8, 28, '#fff', 'center', true);
-    text(G.mode === 'dual' ? '弟弟：点击圆圈发射' : '点击圆圈发射', leftX, leftY - ControlLayout.SHOOT.radius - 22, 15, '#fff4bd', 'center', true);
-    text(G.mode === 'dual' ? '哥哥：拖右边驾驶' : '拖右边驾驶', joy.x, joy.y - 91, 15, '#d9ffff', 'center', true);
+    text('👆', shootX, shootY - 8, 28, '#fff', 'center', true);
+    text(G.mode === 'dual' ? '弟弟：右侧点击发射' : '右侧点击发射', shootX, shootY - ControlLayout.SHOOT.radius - 22, 15, '#fff4bd', 'center', true);
+    text(G.mode === 'dual' ? '哥哥：左侧拖动驾驶' : '左侧拖动驾驶', joy.x, joy.y - 91, 15, '#d9ffff', 'center', true);
     ctx.restore();
   }
 
-  // 固定在右下区域的半透明摇杆，让小朋友明确知道拇指可在此拖动驾驶。
+  // 固定在左下区域的半透明摇杆，让小朋友明确知道拇指可在此拖动驾驶。
   function drawJoystick() {
-    var cx = ControlLayout.JOYSTICK.x, cy = ControlLayout.JOYSTICK.y, baseR = ControlLayout.JOYSTICK.radius, knobR = 21, travel = 27;
+    var cx = ControlLayout.JOYSTICK.x, cy = ControlLayout.JOYSTICK.y, baseR = ControlLayout.JOYSTICK.radius, knobR = 26, travel = 34;
     var intent = input.getJoystickIntent();
     ctx.save();
     ctx.globalAlpha = 0.96;
@@ -1905,11 +1905,11 @@
     ctx.strokeStyle = 'rgba(220,255,255,0.55)'; ctx.lineWidth = 3;
     circle(cx, cy, baseR); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
-    circle(cx, cy, 39); ctx.stroke();
-    text('▲', cx, cy - 43, 13, 'rgba(255,255,255,0.68)', 'center', true);
-    text('▼', cx, cy + 43, 13, 'rgba(255,255,255,0.68)', 'center', true);
-    text('◀', cx - 43, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
-    text('▶', cx + 43, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    circle(cx, cy, baseR * 0.78); ctx.stroke();
+    text('▲', cx, cy - baseR * 0.76, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('▼', cx, cy + baseR * 0.76, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('◀', cx - baseR * 0.76, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('▶', cx + baseR * 0.76, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
     var kx = cx + intent.x * travel, ky = cy + intent.y * travel;
     ctx.fillStyle = 'rgba(235,255,255,0.30)'; circle(kx, ky, knobR + 5); ctx.fill();
     var knob = ctx.createRadialGradient(kx - 8, ky - 9, 3, kx, ky, knobR);
@@ -2189,14 +2189,14 @@
     // 菜单浮层打开时，点面板外关闭
     if (G.state === ST_MENU && G.overlay) { G.overlay = null; return; }
     if (G.state !== ST_PLAY) return;
-    // 右侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触抢占怪物点击。
-    if (p.x >= ControlLayout.SHOOT_ZONE_WIDTH) {
+    // 左侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触。
+    if (p.x < ControlLayout.SHOOT_ZONE_WIDTH) {
       if (dist2(p.x, p.y, ControlLayout.JOYSTICK.x, ControlLayout.JOYSTICK.y) <= ControlLayout.JOYSTICK.hitRadius * ControlLayout.JOYSTICK.hitRadius) {
         input.beginJoystick(id, p, { x: ControlLayout.JOYSTICK.x, y: ControlLayout.JOYSTICK.y }, ControlLayout.JOYSTICK.radius);
       }
       return;
     }
-    // 左侧点中怪怪时瞄准它；点在空处则自动瞄准最近怪怪，单人也容易上手。
+    // 右侧点中怪怪时瞄准它；点在空处则自动瞄准最近怪怪，单人也容易上手。
     var targetMonster = null;
     for (var mi = 0; mi < monsters.length; mi++) {
       var mm = monsters[mi];

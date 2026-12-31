@@ -4,15 +4,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const ControlLayout = require('../js/config/control-layout.js');
 
-test('keeps the driving joystick on the right and shooting zone on the left', function () {
-  assert.ok(ControlLayout.JOYSTICK.x > ControlLayout.SHOOT_ZONE_WIDTH);
-  assert.ok(ControlLayout.SHOOT_HINT.x < ControlLayout.SHOOT_ZONE_WIDTH);
-  assert.ok(ControlLayout.SHOOT.x < ControlLayout.SHOOT_ZONE_WIDTH);
+test('keeps the driving joystick on the left and shooting zone on the right', function () {
+  assert.ok(ControlLayout.JOYSTICK.x < ControlLayout.SHOOT_ZONE_WIDTH);
+  assert.ok(ControlLayout.SHOOT_HINT.x > ControlLayout.SHOOT_ZONE_WIDTH);
+  assert.ok(ControlLayout.SHOOT.x > ControlLayout.SHOOT_ZONE_WIDTH);
+  assert.equal(ControlLayout.SHOOT.radius, ControlLayout.JOYSTICK.radius);
   assert.ok(ControlLayout.SHOOT.radius >= 60);
+  assert.equal(ControlLayout.SHOOT.hitRadius, ControlLayout.JOYSTICK.hitRadius);
   assert.ok(ControlLayout.SHOOT.hitRadius >= ControlLayout.SHOOT.radius);
-  assert.equal(ControlLayout.SHOOT.x, ControlLayout.SKILL.x);
-  assert.ok(ControlLayout.SKILL.y < ControlLayout.SHOOT.y);
-  const skillGap = ControlLayout.SHOOT.y - ControlLayout.SKILL.y;
+  assert.equal(ControlLayout.JOYSTICK.x, ControlLayout.SKILL.x);
+  assert.ok(ControlLayout.SKILL.y < ControlLayout.JOYSTICK.y);
+  const skillGap = ControlLayout.JOYSTICK.y - ControlLayout.SKILL.y;
   assert.ok(skillGap > ControlLayout.SHOOT.radius + ControlLayout.SKILL.radius);
 });
 
@@ -29,8 +31,9 @@ test('aligns the shooting circle and joystick on one horizontal line', function 
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
 });
 
-test('keeps the joystick farther right than the rider play area', function () {
-  assert.ok(ControlLayout.JOYSTICK.x >= 340);
+test('keeps both control circles inside the play area', function () {
+  assert.ok(ControlLayout.JOYSTICK.x >= ControlLayout.JOYSTICK.radius);
+  assert.ok(ControlLayout.SHOOT.x + ControlLayout.SHOOT.radius <= 420);
   assert.ok(ControlLayout.JOYSTICK.y + ControlLayout.JOYSTICK.radius <= 700);
   assert.ok(ControlLayout.JOYSTICK.x + ControlLayout.JOYSTICK.radius <= 420);
 });
