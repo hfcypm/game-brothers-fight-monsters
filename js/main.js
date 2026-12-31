@@ -553,8 +553,64 @@
   }
 
   /* ================= 9. 绘制：背景 ================= */
+  function drawChapterLandmark(chapterIndex, idx, y) {
+    var left = (idx % 2 === 0);
+    var x = left ? 4 : DESIGN_W - 44;
+    var style = CHAPTERS[chapterIndex].sceneStyle;
+    ctx.save();
+    if (style === 'night-market') {
+      // 夜市摊棚、彩色棚布与暖色灯笼：只占两侧人行道。
+      ctx.fillStyle = 'rgba(35,22,48,0.92)';
+      rr(x, y + 22, 36, 54, 4); ctx.fill();
+      ctx.fillStyle = '#ff9f43';
+      ctx.fillRect(x - 1, y + 18, 38, 8);
+      var awning = ['#ff6b81', '#ffd93b', '#4ecdc4', '#a29bfe'];
+      for (var ai = 0; ai < 4; ai++) {
+        ctx.fillStyle = awning[ai];
+        ctx.fillRect(x + ai * 9, y + 18, 9, 9);
+      }
+      ctx.fillStyle = '#ffe98a';
+      rr(x + 8, y + 38, 20, 17, 3); ctx.fill();
+      ctx.fillStyle = '#b3541e'; ctx.fillRect(x + 11, y + 42, 14, 3);
+      ctx.fillStyle = '#ffcf70'; circle(x + 18, y + 10, 5); ctx.fill();
+      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x + 18, y + 1); ctx.lineTo(x + 18, y + 5); ctx.stroke();
+    } else if (style === 'grandma-yard') {
+      // 外婆家院墙、木门和西瓜藤，强化终点院落氛围。
+      ctx.fillStyle = 'rgba(37,54,54,0.92)';
+      rr(x, y + 26, 36, 50, 4); ctx.fill();
+      ctx.fillStyle = '#d69b62';
+      ctx.fillRect(x + 5, y + 38, 26, 38);
+      ctx.fillStyle = '#80543e';
+      ctx.fillRect(x + 8, y + 42, 20, 34);
+      ctx.strokeStyle = '#f3c98c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x + 18, y + 43); ctx.lineTo(x + 18, y + 74); ctx.stroke();
+      ctx.fillStyle = '#68bd72';
+      circle(x + 7, y + 25, 7); ctx.fill();
+      circle(x + 17, y + 19, 8); ctx.fill();
+      circle(x + 29, y + 25, 7); ctx.fill();
+      ctx.fillStyle = '#ff6b81'; circle(x + 17, y + 24, 5); ctx.fill();
+      ctx.fillStyle = '#ffe98a'; circle(x + 27, y + 57, 2); ctx.fill();
+    } else {
+      // 巷子口保留住宅立面，增加门廊、窗户和门口暖灯。
+      ctx.fillStyle = 'rgba(35,29,72,0.88)';
+      rr(x, y + 22, 36, 54, 4); ctx.fill();
+      ctx.fillStyle = '#ffb36b';
+      ctx.fillRect(x + 5, y + 18, 26, 5);
+      ctx.fillStyle = '#ffe98a';
+      rr(x + 7, y + 31, 9, 12, 2); ctx.fill();
+      rr(x + 20, y + 31, 9, 12, 2); ctx.fill();
+      ctx.fillStyle = '#8f5d75';
+      rr(x + 12, y + 52, 13, 24, 3); ctx.fill();
+      ctx.fillStyle = '#ffd93b';
+      circle(x + 29, y + 51, 3); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawBackground() {
-    var c = ch();
+    var sceneChapter = G.state === ST_MENU ? selectChapter : G.chapter;
+    var c = CHAPTERS[sceneChapter] || ch();
     var grad = ctx.createLinearGradient(0, 0, 0, DESIGN_H);
     if (G.state === ST_MENU) { grad.addColorStop(0, '#2a2a6e'); grad.addColorStop(0.55, '#232257'); grad.addColorStop(1, '#1b1b42'); }
     else { grad.addColorStop(0, c.bg); grad.addColorStop(1, '#161233'); }
@@ -580,6 +636,7 @@
     for (var y = -tileH + off, n = 0; y < DESIGN_H + tileH; y += tileH, n++) {
       var idx = startIdx + n;
       drawHouseSide(idx, y);
+      drawChapterLandmark(sceneChapter, idx, y);
     }
     // 路灯：进度越靠后，亮得越多（Boss 战时忽明忽灭）
     var litTotal = Math.floor(G.progress * 42);
