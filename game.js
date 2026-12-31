@@ -9,5 +9,5 @@ require('./js/core/input-manager.js');
 require('./js/core/animation-system.js');
 require('./js/core/monster-animation-system.js');
 require('./js/core/game-loop.js');
-require('./js/core/monster-animation-system.js');
+require('./js/core/effects-system.js');
 require('./js/main.js');
