@@ -37,3 +37,26 @@ test('boss enters its enraged phase at half health', function () {
   assert.equal(rules.isBossEnraged(9, 18), true);
   assert.equal(rules.isBossEnraged(0, 0), false);
 });
+
+test('monster profiles preserve chapter-specific spawn balance', function () {
+  assert.deepEqual(rules.monsterProfile(0, 5, 0.99), {
+    type: 'gulu', hp: 1, radius: 31, speedMultiplier: 1
+  });
+  assert.equal(rules.monsterProfile(0, 10, 0.21).type, 'mosquito');
+  assert.equal(rules.monsterProfile(0, 9, 0.21).type, 'gulu');
+  assert.equal(rules.monsterProfile(1, 1, 0.54).type, 'gulu');
+  assert.equal(rules.monsterProfile(1, 1, 0.55).type, 'mosquito');
+  assert.equal(rules.monsterProfile(1, 1, 0.85).type, 'homework');
+  assert.equal(rules.monsterProfile(2, 1, 0.45).type, 'mosquito');
+  assert.equal(rules.monsterProfile(2, 1, 0.72).type, 'homework');
+  assert.equal(rules.monsterProfile(2, 1, 0.99).hp, 2);
+});
+
+test('pickup selection uses stable probability boundaries', function () {
+  assert.equal(rules.pickupKind(0), 'star');
+  assert.equal(rules.pickupKind(0.3599), 'star');
+  assert.equal(rules.pickupKind(0.36), 'melon');
+  assert.equal(rules.pickupKind(0.63), 'latiao');
+  assert.equal(rules.pickupKind(0.82), 'shield');
+  assert.equal(rules.pickupKind(1), 'shield');
+});
