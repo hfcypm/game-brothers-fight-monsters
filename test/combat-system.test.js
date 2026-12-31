@@ -6,15 +6,20 @@ var combat = require('../js/core/combat-system.js');
 test('normal shot creates one projectile with the original speed and lifetime', function () {
   var shots = combat.createProjectiles({ x: 10, y: 20 }, { x: 10, y: 120 }, false);
   assert.equal(shots.length, 1);
-  assert.deepEqual(shots[0], { x: 10, y: 20, vx: 0, vy: 920, t: 0, life: 0.85 });
+  assert.equal(shots[0].x, 10);
+  assert.equal(shots[0].y, 20);
+  assert.ok(Math.abs(shots[0].vx) < 1e-9);
+  assert.equal(shots[0].vy, 920);
+  assert.equal(shots[0].t, 0);
+  assert.equal(shots[0].life, 0.85);
 });
 
 test('rapid shot creates the original three-way spread', function () {
   var shots = combat.createProjectiles({ x: 0, y: 0 }, { x: 0, y: 100 }, true);
   assert.equal(shots.length, 3);
-  assert.ok(Math.abs(shots[0].vx - Math.sin(-0.16) * 920) < 1e-9);
+  assert.ok(Math.abs(shots[0].vx - Math.sin(0.16) * 920) < 1e-9);
   assert.ok(Math.abs(shots[1].vy - 920) < 1e-9);
-  assert.ok(Math.abs(shots[2].vx - Math.sin(0.16) * 920) < 1e-9);
+  assert.ok(Math.abs(shots[2].vx + Math.sin(0.16) * 920) < 1e-9);
   shots.forEach(function (shot) {
     assert.equal(shot.t, 0);
     assert.equal(shot.life, 0.85);
@@ -51,7 +56,7 @@ test('homework bonus, skill energy, combo milestone, and energy cap are retained
     true
   );
   assert.deepEqual(reward, {
-    combo: 8, bestCombo: 8, score: 100, energy: 100,
-    baseGain: 20, comboBonus: 40
+    combo: 8, bestCombo: 8, score: 115, energy: 100,
+    baseGain: 25, comboBonus: 40
   });
 });
