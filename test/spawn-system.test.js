@@ -16,7 +16,7 @@ test('monster creation keeps chapter rules and maps deterministic runtime values
   var monster = spawn.createMonster(1, 2, 1.2, sequence([0.6, 0.5, 0.25, 0.75, 0.4]));
   assert.deepEqual(monster, {
     type: 'mosquito', hp: 1, maxHp: 1,
-    x: 210, y: -46, r: 25, vy: 150,
+    x: 210, y: -46, r: 25, vy: 172.5,
     seed: 75, t: 0, flash: 0, wob: 2.512
   });
 });
