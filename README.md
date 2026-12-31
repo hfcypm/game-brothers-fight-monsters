@@ -33,6 +33,8 @@ python3 -m http.server 8080
 ├── project.config.json # 开发者工具配置
 ├── js/
 │   ├── main.js         # 当前游戏编排与 Canvas 场景（持续拆分中）
+│   ├── config/
+│   │   └── game-config.js # 章节、文案与颜色等只读配置
 │   ├── core/
 │   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则
 │   └── platform/
