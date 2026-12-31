@@ -1587,6 +1587,7 @@
     if (G.invT > 0 && G.state === ST_PLAY) { /* 无敌帧已在小车上闪烁 */ }
 
     drawHUD();
+    drawShootZone();
     drawJoystick();
     drawControlTutorial();
     drawFloats();
@@ -1691,25 +1692,61 @@
       chip(16, 700, 250, 32, '👆 左侧射击 · 🕹️ 右侧驾驶', 'rgba(20,16,52,0.55)');
     }
   }
+  // 左侧固定的大圆形射击区：整个圆盘都是清晰的拇指操作提示。
+  // 实际左侧触控仍保留点怪/点空白自动瞄准，避免孩子必须精准点中圆心。
+  function drawShootZone() {
+    var zone = ControlLayout.SHOOT;
+    var pulse = 0.5 + 0.5 * Math.sin(G.time * 3.2);
+    var cx = zone.x, cy = zone.y, r = zone.radius;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    var halo = ctx.createRadialGradient(cx, cy, r * 0.25, cx, cy, r + 16);
+    halo.addColorStop(0, 'rgba(255,220,93,0.18)');
+    halo.addColorStop(0.72, 'rgba(255,174,55,0.12)');
+    halo.addColorStop(1, 'rgba(255,174,55,0)');
+    ctx.fillStyle = halo; circle(cx, cy, r + 16); ctx.fill();
+    ctx.fillStyle = 'rgba(255,183,64,0.14)';
+    circle(cx, cy, r); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,225,137,' + (0.72 + pulse * 0.22) + ')';
+    ctx.lineWidth = 4;
+    circle(cx, cy, r); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,247,214,0.45)';
+    ctx.lineWidth = 2;
+    circle(cx, cy, r - 10); ctx.stroke();
+    // 四角准星，避免依赖 emoji 字体，在微信和浏览器中保持一致。
+    ctx.strokeStyle = 'rgba(255,247,214,0.9)';
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    var arm = 17, gap = 10;
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (v) {
+      ctx.beginPath();
+      ctx.moveTo(cx + v[0] * gap, cy + v[1] * gap);
+      ctx.lineTo(cx + v[0] * (gap + arm), cy + v[1] * (gap + arm));
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#fff3c4'; circle(cx, cy, 6); ctx.fill();
+    text('发射', cx, cy + 39, 16, '#fff6d7', 'center', true);
+    ctx.restore();
+  }
+
   // 开局短暂标出左右操作区：用手指与呼吸光圈提示，不遮住道路中央。
   function drawControlTutorial() {
     if (G.hintT <= 0 || G.runT >= ControlLayout.TUTORIAL_SECONDS) return;
     var fade = Math.min(1, G.hintT);
     var pulse = 0.5 + 0.5 * Math.sin(G.time * 5);
-    var leftX = ControlLayout.SHOOT_HINT.x, leftY = ControlLayout.SHOOT_HINT.y;
+    var leftX = ControlLayout.SHOOT.x, leftY = ControlLayout.SHOOT.y;
     var joy = ControlLayout.JOYSTICK;
     ctx.save();
     ctx.globalAlpha = fade * (0.48 + pulse * 0.28);
     ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 3;
-    circle(leftX, leftY, 28 + pulse * 8); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,217,59,0.12)';
-    circle(leftX, leftY, 24 + pulse * 5); ctx.fill();
+    circle(leftX, leftY, ControlLayout.SHOOT.radius + 8 + pulse * 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,217,59,0.10)';
+    circle(leftX, leftY, ControlLayout.SHOOT.radius + pulse * 3); ctx.fill();
     circle(joy.x, joy.y, joy.radius + 12 + pulse * 7); ctx.stroke();
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = fade;
-    text('👆', leftX, leftY - 3, 30, '#fff', 'center', true);
-    text(G.mode === 'dual' ? '弟弟：点左边射击' : '点左边发射', leftX, leftY - 48, 15, '#fff4bd', 'center', true);
+    text('👆', leftX, leftY - 8, 28, '#fff', 'center', true);
+    text(G.mode === 'dual' ? '弟弟：点击圆圈发射' : '点击圆圈发射', leftX, leftY - ControlLayout.SHOOT.radius - 22, 15, '#fff4bd', 'center', true);
     text(G.mode === 'dual' ? '哥哥：拖右边驾驶' : '拖右边驾驶', joy.x, joy.y - 91, 15, '#d9ffff', 'center', true);
     ctx.restore();
   }
