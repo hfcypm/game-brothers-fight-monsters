@@ -66,7 +66,9 @@
     ? require('./core/animation-system.js') : window.GameAnimation;
   var GameMonsterAnimation = (typeof module === 'object' && module.exports)
     ? require('./core/monster-animation-system.js') : window.GameMonsterAnimation;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation || !GameMonsterAnimation) throw new Error('Game modules failed to load');
+  var GameEffects = (typeof module === 'object' && module.exports)
+    ? require('./core/effects-system.js') : window.GameEffects;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation || !GameMonsterAnimation || !GameEffects) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -206,6 +208,16 @@
   var G = GameSession.createInitialState(FAIL_TITLES[0]);
   var bike = { x: 210, y: 610, tx: 210, ty: 610, lean: 0, shotT: 0, pedal: 0 };
   var monsters = [], bullets = [], particles = [], pickups = [], manholes = [], floats = [];
+  var impactEffects = [];
+  var MAX_PARTICLES = 220;
+  function addParticle(particle) {
+    if (particles.length >= MAX_PARTICLES) particles.splice(0, particles.length - MAX_PARTICLES + 1);
+    particles.push(particle);
+  }
+  function addImpact(x, y, startRadius, endRadius, color, life) {
+    impactEffects.push(GameEffects.createImpact(x, y, startRadius, endRadius, color, life));
+    if (impactEffects.length > 32) impactEffects.shift();
+  }
   var starsBg = [];
   for (var si = 0; si < 46; si++) starsBg.push({ x: rand(8, DESIGN_W - 8), y: rand(4, 330), r: rand(1, 2.2), p: rand(0, 6.28) });
 
@@ -287,7 +299,7 @@
   }
   function burst(x, y, n, color) {
     for (var i = 0; i < n; i++) {
-      particles.push({
+      addParticle({
         x: x, y: y, vx: rand(-170, 170), vy: rand(-190, 60),
         r: rand(2.5, 5.5), t: 0, life: rand(0.35, 0.8), color: color, star: Math.random() < 0.5, rot: rand(0, 6.28)
       });
@@ -295,7 +307,7 @@
   }
   function spawnConfetti() {
     var colors = ['#ffd93b', '#ff6b81', '#4ecdc4', '#7dff8a', '#ff9f43', '#a29bfe'];
-    particles.push({
+    addParticle({
       x: rand(30, DESIGN_W - 30), y: rand(-20, 120), vx: rand(-40, 40), vy: rand(60, 170),
       r: rand(3, 6), t: 0, life: rand(1.2, 2.4), color: colors[irand(0, colors.length - 1)], star: Math.random() < 0.4, rot: rand(0, 6.28)
     });
@@ -307,6 +319,7 @@
     var b = SpawnSystem.createBoss();
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     addFloat(210, 210, '熄灯大王来啦！使劲点它！', '#ff9f43', 24, 2.0);
+    addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
     tone(140, 0.5, 'sawtooth', 0.10, 60);
   }
   function spawnPickup() {
@@ -340,6 +353,7 @@
     G.bestCombo = reward.bestCombo;
     G.score = reward.score;
     burst(m.x, m.y, m.type === 'boss' ? 42 : 14, m.type === 'boss' ? '#ffd93b' : '#ffe98a');
+    addImpact(m.x, m.y, m.r * 0.45, m.type === 'boss' ? 116 : 58, m.type === 'boss' ? '#ffd93b' : '#fff0a8', m.type === 'boss' ? 0.62 : 0.34);
     drawStarBurst(m.x, m.y);
     sfx.pop();
     if (reward.comboBonus > 0) {
@@ -357,12 +371,13 @@
   }
   function drawStarBurst(x, y) {
     for (var i = 0; i < 3; i++) {
-      particles.push({ x: x + rand(-16, 16), y: y + rand(-12, 12), vx: rand(-50, 50), vy: rand(-90, -20), r: rand(5, 8), t: 0, life: rand(0.4, 0.7), color: '#ffd93b', star: true, rot: rand(0, 6.28) });
+      addParticle({ x: x + rand(-16, 16), y: y + rand(-12, 12), vx: rand(-50, 50), vy: rand(-90, -20), r: rand(5, 8), t: 0, life: rand(0.4, 0.7), color: '#ffd93b', star: true, rot: rand(0, 6.28) });
     }
   }
   function damageMonster(m, dmg) {
     var result = CombatSystem.resolveDamage(m, dmg);
     m.hp = result.hp; m.flash = result.flash;
+    addImpact(m.x, m.y, Math.max(5, m.r * 0.35), Math.max(18, m.r * 1.55), result.killed ? '#fff0a8' : '#ffffff', result.killed ? 0.34 : 0.22);
     if (result.killed) killMonster(m, false);
     else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
   }
@@ -395,6 +410,7 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.rot += dt * 3;
       if (p.t >= p.life) particles.splice(i, 1);
     }
+    impactEffects = GameEffects.advance(impactEffects, dt, 32);
     for (var j = floats.length - 1; j >= 0; j--) {
       var f = floats[j]; f.t += dt; f.y -= 26 * dt;
       if (f.t >= f.life) floats.splice(j, 1);
@@ -466,6 +482,7 @@
         else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
         if (!mo.phase2 && GameRules.isBossEnraged(mo.hp, mo.maxHp)) {
           mo.phase2 = true;
+          addImpact(mo.x, mo.y, 42, 132, '#ff5a81', 0.7);
           G.shakeT = 0.22;
           addFloat(210, 218, '熄灯大王发怒啦！', '#ff6b81', 24, 1.5);
           sfx.power();
@@ -1193,6 +1210,14 @@
     buttons = saved;
   }
   function drawParticles() {
+    impactEffects.forEach(function (effect) {
+      var pose = GameEffects.impactPose(effect);
+      if (pose.alpha <= 0) return;
+      ctx.globalAlpha = pose.alpha;
+      ctx.strokeStyle = effect.color;
+      ctx.lineWidth = pose.lineWidth;
+      circle(effect.x, effect.y, pose.radius); ctx.stroke();
+    });
     particles.forEach(function (p) {
       var a = 1 - p.t / p.life;
       ctx.globalAlpha = Math.max(0, a);
