@@ -2,6 +2,7 @@
 var test = require('node:test');
 var assert = require('node:assert/strict');
 var rules = require('../js/core/game-rules.js');
+var config = require('../js/config/game-config.js');
 
 test('stars are awarded from remaining hearts', function () {
   assert.equal(rules.starsForHearts(3), 3);
@@ -59,4 +60,20 @@ test('pickup selection uses stable probability boundaries', function () {
   assert.equal(rules.pickupKind(0.63), 'latiao');
   assert.equal(rules.pickupKind(0.82), 'shield');
   assert.equal(rules.pickupKind(1), 'shield');
+});
+
+test('each chapter has a distinct victory story beat and a forward-looking hint', function () {
+  var chapters = config.CHAPTERS;
+  assert.equal(chapters.length, 3);
+  assert.deepEqual(chapters.map(function (chapter) { return chapter.winTitle; }), [
+    '第一盏灯，点亮啦！', '夜市又热闹起来啦！', '外婆的西瓜，真甜！'
+  ]);
+  chapters.forEach(function (chapter) {
+    assert.ok(chapter.winIcon);
+    assert.ok(chapter.clearText);
+    assert.ok(chapter.nextHint);
+  });
+  assert.match(chapters[0].nextHint, /夜市街/);
+  assert.match(chapters[1].nextHint, /外婆家/);
+  assert.match(chapters[2].nextHint, /回家吃西瓜/);
 });
