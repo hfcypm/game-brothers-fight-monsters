@@ -32,3 +32,21 @@ test('shooting pose pulls the slingshot back and fades its release sparkle', () 
   assert.equal(idle.slingPull, 0);
   assert.equal(idle.shotSpark, 0);
 });
+
+test('riders counterbalance steering and their scarf trails with the turn', () => {
+  const left = Animation.bikePose(1, 2, 0, 0, -0.2);
+  const right = Animation.bikePose(1, 2, 0, 0, 0.2);
+  const straight = Animation.bikePose(1, 2, 0, 0, 0);
+  assert.ok(left.riderTilt > 0);
+  assert.ok(right.riderTilt < 0);
+  assert.ok(left.scarfTrail < 0);
+  assert.ok(right.scarfTrail > 0);
+  assert.equal(Math.abs(straight.riderTilt), 0);
+  assert.equal(Math.abs(straight.scarfTrail), 0);
+});
+
+test('steering lean is clamped to the bicycle visual tilt range', () => {
+  const extreme = Animation.bikePose(1, 2, 0, 0, 5);
+  assert.equal(extreme.riderTilt, -0.28 * 0.28);
+  assert.equal(extreme.scarfTrail, 0.28 * 9);
+});
