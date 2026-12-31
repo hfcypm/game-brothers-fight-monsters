@@ -88,3 +88,21 @@ test('each chapter selects a distinct visual landmark style', function () {
   var styles = config.CHAPTERS.map(function (chapter) { return chapter.sceneStyle; });
   assert.deepEqual(styles, ['alley', 'park', 'night-market', 'riverside', 'old-town', 'grandma-yard']);
 });
+
+test('adventure map marks locked, unlocked, and completed chapter stops', function () {
+  assert.deepEqual(rules.chapterMapStatus(0, 3, { '0': 3 }), {
+    unlocked: true, completed: true, stars: 3
+  });
+  assert.deepEqual(rules.chapterMapStatus(1, 3, { '1': 1 }), {
+    unlocked: true, completed: true, stars: 1
+  });
+  assert.deepEqual(rules.chapterMapStatus(2, 3, {}), {
+    unlocked: true, completed: false, stars: 0
+  });
+  assert.deepEqual(rules.chapterMapStatus(3, 3, {}), {
+    unlocked: false, completed: false, stars: 0
+  });
+  assert.deepEqual(rules.chapterMapStatus(5, 99, { '5': 9 }), {
+    unlocked: true, completed: true, stars: 3
+  });
+});
