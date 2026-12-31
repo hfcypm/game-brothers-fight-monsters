@@ -43,8 +43,8 @@ test('starting a run resets run-scoped values and preserves app clock', function
 
 test('chapter selection is clamped to configured chapter bounds', function () {
   var initial = session.createInitialState();
-  assert.equal(session.startRun(initial, -5, 'single', 3).chapter, 0);
-  assert.equal(session.startRun(initial, 99, 'single', 3).chapter, 2);
+  assert.equal(session.startRun(initial, -5, 'single', 6).chapter, 0);
+  assert.equal(session.startRun(initial, 99, 'single', 6).chapter, 5);
   assert.equal(session.startRun(initial, 'not-a-number', 'single', 3).chapter, 0);
 });
 

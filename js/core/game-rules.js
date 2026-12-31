@@ -25,8 +25,11 @@
   function monsterProfile(chapter, runTime, roll) {
     var chance = clampNumber(roll, 0, 0.999999);
     var type = 'gulu';
-    if (chapter === 1) type = chance < 0.55 ? 'gulu' : (chance < 0.85 ? 'mosquito' : 'homework');
-    else if (chapter === 2) type = chance < 0.45 ? 'gulu' : (chance < 0.72 ? 'mosquito' : 'homework');
+    if (chapter === 1) type = chance < 0.62 ? 'gulu' : 'mosquito';
+    else if (chapter === 2) type = chance < 0.36 ? 'gulu' : (chance < 0.70 ? 'mosquito' : 'homework');
+    else if (chapter === 3) type = chance < 0.30 ? 'gulu' : (chance < 0.62 ? 'mosquito' : 'homework');
+    else if (chapter === 4) type = chance < 0.22 ? 'gulu' : (chance < 0.52 ? 'mosquito' : 'homework');
+    else if (chapter >= 5) type = chance < 0.18 ? 'gulu' : (chance < 0.48 ? 'mosquito' : 'homework');
     else if (runTime > 9 && chance < 0.22) type = 'mosquito';
     return {
       type: type,

@@ -13,7 +13,7 @@ function sequence(values) {
 }
 
 test('monster creation keeps chapter rules and maps deterministic runtime values', function () {
-  var monster = spawn.createMonster(1, 2, 1.2, sequence([0.6, 0.5, 0.25, 0.75, 0.4]));
+  var monster = spawn.createMonster(1, 2, 1.2, sequence([0.7, 0.5, 0.25, 0.75, 0.4]));
   var wob = monster.wob;
   delete monster.wob;
   assert.deepEqual(monster, {
@@ -31,6 +31,12 @@ test('boss creation returns the established boss defaults', function () {
     seed: 7, t: 0, flash: 0, wob: 0,
     entered: false, phase2: false
   });
+});
+
+test('boss health can be configured for chapter-specific encounters', function () {
+  var boss = spawn.createBoss(10);
+  assert.equal(boss.hp, 10);
+  assert.equal(boss.maxHp, 10);
 });
 
 test('pickup creation delegates type selection and preserves entity defaults', function () {

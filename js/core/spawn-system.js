@@ -41,9 +41,10 @@
     };
   }
 
-  function createBoss() {
+  function createBoss(health) {
+    var hp = Math.max(6, Math.floor(Number(health) || 18));
     return {
-      type: 'boss', hp: 18, maxHp: 18,
+      type: 'boss', hp: hp, maxHp: hp,
       x: 210, y: -70, r: 58, vy: 55,
       seed: 7, t: 0, flash: 0, wob: 0,
       entered: false, phase2: false

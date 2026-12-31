@@ -207,7 +207,7 @@
   var save = store.get('brothersFightMonsters_v1', null) || {};
   var S = {
     best: save.best || 0,
-    unlocked: clamp(save.unlocked || 1, 1, 3),
+    unlocked: clamp(save.unlocked || 1, 1, 6),
     stars: save.stars || {},
     wins: save.wins || 0,
     bikeColor: save.bikeColor || 0,
@@ -251,7 +251,7 @@
   function setMenu() {
     input.releaseBikePointer();
     G = GameSession.toMenu(G);
-    selectChapter = clamp(S.unlocked - 1, 0, 2);
+    selectChapter = clamp(S.unlocked - 1, 0, CHAPTERS.length - 1);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     bike.x = bike.tx = 210; bike.y = bike.ty = 430; bike.lean = 0;
   }
@@ -274,7 +274,7 @@
     G.endStars = GameRules.starsForHearts(G.hearts);
     var key = String(G.chapter);
     if (!S.stars[key] || G.endStars > S.stars[key]) S.stars[key] = G.endStars;
-    S.unlocked = Math.max(S.unlocked, Math.min(3, G.chapter + 2));
+    S.unlocked = Math.max(S.unlocked, Math.min(CHAPTERS.length, G.chapter + 2));
     S.wins++;
     recordScore(); persist();
     sfx.cheer(); sfx.bell();
@@ -337,9 +337,9 @@
     monsters.push(SpawnSystem.createMonster(G.chapter, G.runT, ch().speed, Math.random));
   }
   function spawnBoss() {
-    var b = SpawnSystem.createBoss();
+    var b = SpawnSystem.createBoss(ch().bossHp);
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
-    addFloat(210, 210, '熄灯大王来啦！使劲点它！', '#ff9f43', 24, 2.0);
+    addFloat(210, 210, ch().bossName + '来啦！兄弟一起上！', '#ff9f43', 23, 2.0);
     addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
     tone(140, 0.5, 'sawtooth', 0.10, 60);
   }
@@ -506,7 +506,7 @@
     G.scroll += dt * 150;
 
     // 章三进度到达 62% 召唤 Boss
-    if (c.boss && !G.bossSpawned && G.progress >= 0.62) spawnBoss();
+    if (c.boss && !G.bossSpawned && G.progress >= c.bossAt) spawnBoss();
 
     // 键盘（电脑预览）：方向键/WASD 移动，空格自动瞄准最近怪怪
     var keyboard = input.getKeyboardIntent();
@@ -559,7 +559,7 @@
           mo.phase2 = true;
           addImpact(mo.x, mo.y, 42, 132, '#ff5a81', 0.7);
           G.shakeT = 0.22;
-          addFloat(210, 218, '熄灯大王发怒啦！', '#ff6b81', 24, 1.5);
+          addFloat(210, 218, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.5);
           sfx.power();
         }
         G.bossMinionT -= dt;
@@ -636,6 +636,21 @@
       ctx.fillStyle = '#ffcf70'; circle(x + 18, y + 10, 5); ctx.fill();
       ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x + 18, y + 1); ctx.lineTo(x + 18, y + 5); ctx.stroke();
+    } else if (style === 'park') {
+      ctx.fillStyle = 'rgba(22,58,52,0.92)'; rr(x, y + 28, 36, 48, 5); ctx.fill();
+      ctx.fillStyle = '#4d9b62'; circle(x + 8, y + 22, 13); ctx.fill(); circle(x + 25, y + 19, 14); ctx.fill();
+      ctx.strokeStyle = '#f4d28b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 8, y + 3); ctx.lineTo(x + 8, y + 30); ctx.moveTo(x + 27, y + 3); ctx.lineTo(x + 27, y + 30); ctx.stroke();
+      ctx.strokeStyle = '#ffcf70'; ctx.beginPath(); ctx.moveTo(x + 3, y + 30); ctx.lineTo(x + 13, y + 30); ctx.stroke();
+    } else if (style === 'riverside') {
+      ctx.fillStyle = 'rgba(19,65,91,0.94)'; rr(x, y + 28, 36, 48, 4); ctx.fill();
+      ctx.strokeStyle = '#8bd7e8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 2, y + 40); ctx.lineTo(x + 34, y + 40); ctx.moveTo(x + 5, y + 28); ctx.lineTo(x + 5, y + 58); ctx.moveTo(x + 31, y + 28); ctx.lineTo(x + 31, y + 58); ctx.stroke();
+      ctx.fillStyle = '#ffe98a'; circle(x + 18, y + 18, 5); ctx.fill();
+    } else if (style === 'old-town') {
+      ctx.fillStyle = 'rgba(72,39,58,0.94)'; rr(x, y + 24, 36, 52, 4); ctx.fill();
+      ctx.fillStyle = '#d18b62'; rr(x + 7, y + 39, 22, 37, 9); ctx.fill();
+      ctx.fillStyle = '#52344d'; rr(x + 12, y + 48, 12, 28, 6); ctx.fill();
+      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 3, y + 17); ctx.quadraticCurveTo(x + 18, y + 3, x + 33, y + 17); ctx.stroke();
+      ctx.fillStyle = '#ffe98a'; circle(x + 7, y + 18, 3); ctx.fill(); circle(x + 29, y + 18, 3); ctx.fill();
     } else if (style === 'grandma-yard') {
       // 外婆家院墙、木门和西瓜藤，强化终点院落氛围。
       ctx.fillStyle = 'rgba(37,54,54,0.92)';
@@ -1132,22 +1147,25 @@
     drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
     // 章节选择
-    text('选一章出发', 210, 602, 17, '#ffffff', 'center', true);
-    for (var i = 0; i < 3; i++) {
-      var cx = 52 + i * 112, cy = 618, locked = (i + 1 > S.unlocked);
+    text('六站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
+    for (var i = 0; i < CHAPTERS.length; i++) {
+      var col = i % 3, row = Math.floor(i / 3);
+      var cx = 26 + col * 128, cy = 592 + row * 52, locked = (i + 1 > S.unlocked);
       ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
-      rr(cx, cy, 100, 62, 14); ctx.fill();
+      rr(cx, cy, 112, 46, 11); ctx.fill();
       var picked = !locked && selectChapter === i;
       ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
-      ctx.lineWidth = picked ? 5 : 3; rr(cx, cy, 100, 62, 14); ctx.stroke();
-      if (picked) text('出发这章', cx + 50, cy + 6, 11, '#ff8c42', 'center', true);
-      if (locked) { text('🔒', cx + 50, cy + 24, 22, '#fff', 'center'); text('第' + (i + 1) + '章未解锁', cx + 50, cy + 48, 12, '#d9d4ff', 'center', true); }
-      else {
-        text('第' + (i + 1) + '章', cx + 50, cy + 20, 15, '#e0641e', 'center', true);
-        text(CHAPTERS[i].name, cx + 50, cy + 39, 16, '#2b2b3a', 'center', true);
-        drawStarsRow(cx + 50, cy + 54, S.stars[String(i)] || 0, 7);
+      ctx.lineWidth = picked ? 4 : 2; rr(cx, cy, 112, 46, 11); ctx.stroke();
+      if (locked) {
+        text('🔒 第' + (i + 1) + '章', cx + 56, cy + 17, 12, '#fff', 'center', true);
+        text('通关解锁', cx + 56, cy + 34, 11, '#d9d4ff', 'center', true);
+      } else {
+        text('第' + (i + 1) + '章', cx + 56, cy + 12, 11, '#e0641e', 'center', true);
+        text(CHAPTERS[i].name, cx + 56, cy + 27, 14, '#2b2b3a', 'center', true);
+        drawStarsRow(cx + 56, cy + 39, S.stars[String(i)] || 0, 5);
       }
-      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 100, h: 62 });
+      if (picked) { ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 2; rr(cx + 3, cy + 3, 106, 40, 8); ctx.stroke(); }
+      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 112, h: 46 });
     }
 
     // 小车颜色
@@ -1441,8 +1459,8 @@
     text(story.nextHint, 210, 310, 14, '#8a7f72', 'center', false);
     drawStarsRow(210, 326, G.endStars, 17);
     text('得分 ⭐ ' + G.score + '  ·  💡×' + G.lights, 210, 362, 17, '#8a7f72', 'center', false);
-    if (G.chapter < 2) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 21 });
-    else drawButton('next', 70, 390, 280, 54, '🏆 毕业啦！回第 1 章再刷', { color: '#ff9a3d', dark: '#e0641e', size: 20 });
+    if (G.chapter < CHAPTERS.length - 1) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 20 });
+    else drawButton('next', 70, 390, 280, 54, '🏆 六章毕业！回第 1 章再冒险', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
     drawButton('again2', 70, 456, 280, 54, '🍉 再来一趟', { color: '#37c978', dark: '#23965a', size: 21 });
     drawButton('homeBtn3', 70, 522, 280, 46, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 19 });
   }
@@ -1581,7 +1599,7 @@
       return;
     }
     if (G.state === ST_WIN) {
-      if (id === 'next') startRun(G.chapter < 2 ? G.chapter + 1 : 0, G.mode);
+      if (id === 'next') startRun(G.chapter < CHAPTERS.length - 1 ? G.chapter + 1 : 0, G.mode);
       else if (id === 'again2') startRun(G.chapter, G.mode);
       else if (id === 'homeBtn3') setMenu();
       return;
