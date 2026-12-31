@@ -32,8 +32,16 @@ python3 -m http.server 8080
 ├── game.json           # 小游戏配置（竖屏、无状态栏）
 ├── project.config.json # 开发者工具配置
 ├── js/
-│   └── main.js         # 全部游戏逻辑：双端适配 / Canvas 绘制 / 触摸多点 / 合成音效 / 存档
-└── docs/               # 原案文案 + 简化设计说明
+│   ├── main.js         # 当前游戏编排与 Canvas 场景（持续拆分中）
+│   ├── config/
+│   │   └── game-config.js # 章节、文案与颜色等只读配置
+│   ├── core/
+│   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则
+│   └── platform/
+│       └── storage.js  # 微信 / 浏览器统一存档适配
+├── test/               # Node.js 内置单元测试
+├── .github/workflows/  # PR 自动质量门禁
+└── docs/               # 原案、简化设计与架构改造路线图
 ```
 
 零依赖、零外部素材：全部角色/怪物/场景用 Canvas 几何图形绘制，音效用 WebAudio/WXAudio 现场合成，包体只有几十 KB。
@@ -68,6 +76,18 @@ python3 -m http.server 8080
 - [ ] 好友榜需微信开放数据域（子域工程）实现「兄弟组合榜」；本地榜已内置演示
 - [ ] 分享复活建议监听 `wx.onShareAppMessage` 成功回调后再发复活奖励（原型为点击即触发）
 - [ ] 更多章节/拖鞋大招皮肤/新怪：按原案图鉴表扩 `CHAPTERS` 与 `spawnMonster` 权重即可
+
+## 本地质量检查
+
+需要 Node.js 20 或更高版本，无需安装第三方依赖：
+
+```bash
+npm run verify
+```
+
+该命令执行 JavaScript 语法检查与纯规则/存储适配器单元测试。GitHub Actions 会在 PR 和相关分支 push 时自动运行同一质量门禁。
+
+架构演进计划见 [`docs/03-架构改造路线图.md`](docs/03-架构改造路线图.md)。
 
 ## 技术说明
 
