@@ -42,3 +42,7 @@ test('default asset manifest includes the animated gulu sprite sheet', () => {
 test('default asset manifest includes the dedicated homework monster artwork', () => {
   assert.equal(GameAssets.DEFAULT_ASSETS.monsterHomework, 'assets/art/monster-homework.svg');
 });
+
+test('default asset manifest includes the animated mosquito sprite sheet', () => {
+  assert.equal(GameAssets.DEFAULT_ASSETS.monsterMosquitoSheet, 'assets/art/monster-mosquito-sheet.svg');
+});
