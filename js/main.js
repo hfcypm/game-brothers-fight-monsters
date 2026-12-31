@@ -1371,56 +1371,115 @@
   }
 
 
+  function drawAdventureMapFallback(x, y, w, h) {
+    var sky = ctx.createLinearGradient(x, y, x, y + h);
+    sky.addColorStop(0, '#75d8e9'); sky.addColorStop(1, '#b9efb8');
+    ctx.fillStyle = sky; rr(x, y, w, h, 20); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#ffffff';
+    for (var cloud = 0; cloud < 5; cloud++) {
+      var cx = x + 38 + cloud * 76, cy = y + 34 + (cloud % 2) * 22;
+      ellipse(cx, cy, 22, 8); ctx.fill(); circle(cx - 12, cy - 3, 8); ctx.fill(); circle(cx + 8, cy - 5, 10); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Soft green hills give the route a little depth when SVG loading is unavailable.
+    ctx.fillStyle = '#78ca83';
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.48); ctx.quadraticCurveTo(x + w * 0.25, y + h * 0.30, x + w * 0.48, y + h * 0.52); ctx.quadraticCurveTo(x + w * 0.76, y + h * 0.24, x + w, y + h * 0.46); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4fb77a';
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.72); ctx.quadraticCurveTo(x + w * 0.3, y + h * 0.55, x + w * 0.55, y + h * 0.76); ctx.quadraticCurveTo(x + w * 0.82, y + h * 0.58, x + w, y + h * 0.7); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Broad cream road with a golden center line.
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#c48a4d'; ctx.lineWidth = 35;
+    ctx.beginPath(); ctx.moveTo(x + 45, y + h - 28); ctx.bezierCurveTo(x + 190, y + h - 4, x + 52, y + h * 0.62, x + 175, y + h * 0.53); ctx.bezierCurveTo(x + 320, y + h * 0.42, x + 170, y + h * 0.22, x + w - 42, y + 38); ctx.stroke();
+    ctx.strokeStyle = '#fff1bd'; ctx.lineWidth = 25; ctx.stroke();
+    ctx.strokeStyle = '#e9b85e'; ctx.lineWidth = 3; ctx.setLineDash([8, 10]); ctx.stroke();
+    ctx.restore();
+    // Tiny landmark silhouettes remain readable even without the decorative SVG.
+    var landmarks = [
+      { x: x + 28, y: y + h - 72, c: '#ff9a62' },
+      { x: x + w - 92, y: y + h - 70, c: '#f6c65b' },
+      { x: x + 46, y: y + h * 0.52, c: '#a98be8' },
+      { x: x + w - 92, y: y + h * 0.43, c: '#6fc9dc' },
+      { x: x + 48, y: y + h * 0.16, c: '#f3a5a5' },
+      { x: x + w - 92, y: y + h * 0.12, c: '#f6a94b' }
+    ];
+    landmarks.forEach(function (p, index) {
+      ctx.fillStyle = p.c; rr(p.x, p.y, 46, 30, 8); ctx.fill();
+      ctx.fillStyle = '#fff4d4'; rr(p.x + 5, p.y + 8, 10, 15, 3); ctx.fill(); rr(p.x + 27, p.y + 8, 10, 15, 3); ctx.fill();
+      ctx.fillStyle = '#6b5362'; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y + 2); ctx.lineTo(p.x + 23, p.y - 14); ctx.lineTo(p.x + 50, p.y + 2); ctx.closePath(); ctx.fill();
+      if (index === 1 || index === 5) { ctx.fillStyle = '#ff5d68'; circle(p.x + 23, p.y + 14, 5); ctx.fill(); }
+    });
+  }
+
   function drawAdventureMapOverlay() {
     panel(20, 120, 380, 510);
-    text('六站冒险地图', 210, 158, 27, '#e0641e', 'center', true);
+    // The map is an illustrated world, not a stack of chapter buttons.
+    textStroke('兄弟追光大冒险', 210, 153, 25, '#fff2a6', '#9a4e38', 5);
     var cleared = 0;
     for (var countIndex = 0; countIndex < CHAPTERS.length; countIndex++) {
       if (GameRules.chapterMapStatus(countIndex, S.unlocked, S.stars).completed) cleared++;
     }
-    text('💡 已点亮 ' + cleared + ' / 6 站', 210, 188, 15, '#1b9a8d', 'center', true);
+    var progressX = 68, progressY = 184, progressW = 284;
+    ctx.fillStyle = 'rgba(70,65,111,0.18)'; rr(progressX, progressY, progressW, 12, 6); ctx.fill();
+    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 6), 12, 6); ctx.fill();
+    text('💡 点亮 ' + cleared + ' / 6 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
 
-    var nodes = [
-      { x: 30, y: 210 }, { x: 220, y: 210 },
-      { x: 30, y: 320 }, { x: 220, y: 320 },
-      { x: 30, y: 430 }, { x: 220, y: 430 }
+    var mapX = 28, mapY = 222, mapW = 364, mapH = 308;
+    if (!drawLoadedAsset('adventureMap', mapX, mapY, mapW, mapH)) {
+      drawAdventureMapFallback(mapX, mapY, mapW, mapH);
+    }
+    // Six story landmarks follow the winding road from the alley to Grandma's yard.
+    var stops = [
+      { x: 77, y: 493, icon: '🏮', label: '巷子口' },
+      { x: 302, y: 493, icon: '🌳', label: '小公园' },
+      { x: 112, y: 431, icon: '🎪', label: '热闹夜市' },
+      { x: 309, y: 390, icon: '🌉', label: '河边小桥' },
+      { x: 125, y: 307, icon: '🏘️', label: '老街广场' },
+      { x: 309, y: 274, icon: '🍉', label: '外婆家' }
     ];
-    ctx.save();
-    ctx.strokeStyle = '#e9b85e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    for (var routeIndex = 0; routeIndex < nodes.length - 1; routeIndex++) {
-      var from = nodes[routeIndex], to = nodes[routeIndex + 1];
-      var x1 = from.x + 85, y1 = from.y + 42, x2 = to.x + 85, y2 = to.y + 42;
-      for (var dot = 1; dot <= 9; dot++) {
-        var fraction = dot / 10;
-        circle(x1 + (x2 - x1) * fraction, y1 + (y2 - y1) * fraction, 2.4);
-        ctx.fillStyle = '#e9b85e'; ctx.fill();
-      }
-    }
-    ctx.restore();
-
-    for (var nodeIndex = 0; nodeIndex < CHAPTERS.length; nodeIndex++) {
-      var node = nodes[nodeIndex], chapter = CHAPTERS[nodeIndex];
-      var status = GameRules.chapterMapStatus(nodeIndex, S.unlocked, S.stars);
-      var selected = selectChapter === nodeIndex && status.unlocked;
+    stops.forEach(function (stop, index) {
+      var status = GameRules.chapterMapStatus(index, S.unlocked, S.stars);
+      var selected = selectChapter === index && status.unlocked;
+      var pulse = 1 + Math.sin(G.time * 3 + index) * 0.06;
       ctx.save();
-      ctx.fillStyle = !status.unlocked ? '#d8d5e4' : (status.completed ? '#fff0bd' : '#fff8ec');
-      rr(node.x, node.y, 170, 84, 15); ctx.fill();
-      ctx.strokeStyle = selected ? '#ff8c42' : (status.completed ? '#e7b83f' : '#d8c7a2');
-      ctx.lineWidth = selected ? 4 : 2; rr(node.x, node.y, 170, 84, 15); ctx.stroke();
-      ctx.restore();
-      if (!status.unlocked) {
-        text('🔒', node.x + 22, node.y + 24, 19, '#7e789a', 'center');
-        text('第' + (nodeIndex + 1) + '站 · 未解锁', node.x + 91, node.y + 24, 14, '#77728a', 'center', true);
-        text('完成上一站就能出发', node.x + 85, node.y + 57, 11, '#89849a', 'center', false);
-      } else {
-        text(chapter.winIcon, node.x + 22, node.y + 25, 21, '#46344f', 'center');
-        text('第' + (nodeIndex + 1) + '站 · ' + chapter.name, node.x + 96, node.y + 24, 14, '#46344f', 'center', true);
-        drawStarsRow(node.x + 85, node.y + 61, status.stars, 6);
-        text(status.completed ? '路灯已点亮' : '等待兄弟出发', node.x + 85, node.y + 43, 10, status.completed ? '#1b9a8d' : '#9a7952', 'center', true);
+      if (status.completed) {
+        var glow = ctx.createRadialGradient(stop.x, stop.y, 4, stop.x, stop.y, 38);
+        glow.addColorStop(0, 'rgba(255,245,164,0.9)'); glow.addColorStop(1, 'rgba(255,215,86,0)');
+        ctx.fillStyle = glow; circle(stop.x, stop.y, 38); ctx.fill();
       }
-      buttons.push({ id: 'mapChapter' + nodeIndex, x: node.x, y: node.y, w: 170, h: 84 });
-    }
-    drawButton('closeMap', 120, 548, 180, 48, '回到主页', { color: '#2ec4b6', dark: '#1b9a8d', size: 19 });
+      ctx.translate(stop.x, stop.y);
+      ctx.scale(selected ? pulse * 1.12 : (status.unlocked ? pulse : 1), selected ? pulse * 1.12 : (status.unlocked ? pulse : 1));
+      ctx.fillStyle = !status.unlocked ? '#77758f' : (status.completed ? '#ffd45e' : '#fff8dc');
+      circle(0, 0, selected ? 25 : 22); ctx.fill();
+      ctx.lineWidth = selected ? 4 : 3;
+      ctx.strokeStyle = selected ? '#ff704e' : (status.completed ? '#fff4a5' : '#ffffff');
+      circle(0, 0, selected ? 25 : 22); ctx.stroke();
+      ctx.fillStyle = !status.unlocked ? '#b8b5c8' : '#ffffff';
+      text(status.unlocked ? stop.icon : '🔒', 0, 1, status.unlocked ? 21 : 17, '#ffffff', 'center', true);
+      ctx.restore();
+
+      // A compact name ribbon is easier for children to scan than six large cards.
+      var labelWidth = index === 2 || index === 3 || index === 4 ? 94 : 78;
+      ctx.fillStyle = status.completed ? 'rgba(35,130,102,0.94)' : (status.unlocked ? 'rgba(47,58,91,0.88)' : 'rgba(75,72,103,0.78)');
+      rr(stop.x - labelWidth / 2, stop.y + 25, labelWidth, 20, 9); ctx.fill();
+      text(stop.label, stop.x, stop.y + 35, 11.5, '#ffffff', 'center', true);
+      if (status.completed) drawStarsRow(stop.x, stop.y + 55, status.stars, 4.5);
+      else if (!status.unlocked) text('打亮上一站解锁', stop.x, stop.y + 54, 8.5, '#f1eaff', 'center', false);
+      else text('点我出发', stop.x, stop.y + 54, 9, '#fff3b0', 'center', true);
+
+      if (selected) {
+        // The brothers' bike marks the currently selected destination.
+        if (!drawLoadedAsset('heroBike', stop.x - 34, stop.y - 61, 68, 47)) {
+          ctx.fillStyle = '#2d5e9d'; circle(stop.x, stop.y - 38, 12); ctx.fill();
+          ctx.fillStyle = '#ffd45e'; circle(stop.x - 12, stop.y - 38, 7); ctx.fill(); circle(stop.x + 12, stop.y - 38, 7); ctx.fill();
+        }
+      }
+      buttons.push({ id: 'mapChapter' + index, x: stop.x - 48, y: stop.y - 18, w: 96, h: 82 });
+    });
+    drawButton('closeMap', 120, 558, 180, 46, '回到主页', { color: '#2ec4b6', dark: '#1b9a8d', size: 18 });
   }
 
   function drawSlingshotLaunchFlash() {
