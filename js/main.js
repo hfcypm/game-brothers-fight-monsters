@@ -1393,8 +1393,10 @@
     ctx.fillStyle = color || 'rgba(20,16,52,0.55)'; rr(x, y, w, h, h / 2); ctx.fill();
     text(label, x + w / 2, y + h / 2 + 1, 14, '#ffffff', 'center', true);
   }
-  function panel(x, y, w, h) {
-    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+  function panel(x, y, w, h, noBackdrop) {
+    if (!noBackdrop) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+    }
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
     ctx.fillStyle = '#fff8ec'; rr(x, y, w, h, 24); ctx.fill();
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
@@ -1571,8 +1573,8 @@
     });
   }
 
-  function drawAdventureMapOverlay() {
-    panel(20, 120, 380, 510);
+  function drawAdventureMapOverlay(noBackdrop) {
+    panel(20, 120, 380, 510, !!noBackdrop);
     // The map is an illustrated world, not a stack of chapter buttons.
     textStroke('兄弟追光大冒险', 210, 153, 25, '#fff2a6', '#9a4e38', 5);
     var cleared = 0;
@@ -1941,7 +1943,8 @@
     drawButton('homeBtn2', 70, 532 - (G.shareUsed ? 66 : 0), 280, 50, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 20 });
   }
   function drawJourneyOverlay() {
-    drawAdventureMapOverlay();
+    // Keep the chapter transition bright and readable; do not dim the whole screen.
+    drawAdventureMapOverlay(true);
     // Map controls are decorative during this story sequence; only journey actions are interactive.
     buttons = [];
     var pose = JourneySystem.pose(journey.from, journey.to, journey.elapsed);
@@ -1984,7 +1987,11 @@
     textStroke(headline, 210, 99, 22, '#fff2a6', '#9a4e38', 4);
     text(journey.final ? '外婆准备好了冰凉的大西瓜' : chapter.name + ' · ' + chapter.bossName + '等你挑战', 210, 126, 13, '#ffffff', 'center', true);
 
-    if (journey.elapsed >= JourneySystem.DURATION) {
+    if (!JourneySystem.canSkip(journey.elapsed)) {
+      text('路灯点亮中 ' + lampCount + ' / 8', 210, 535, 15, '#fff4bd', 'center', true);
+      drawButton('journeySkip', 66, 558, 288, 44, '⏭ 跳过过场动画', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
+      drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
+    } else {
       if (journey.final) {
         drawButton('journeyReplay', 66, 558, 288, 44, '🍉 再来一趟冒险', { color: '#37c978', dark: '#23965a', size: 19 });
       } else {
@@ -1992,7 +1999,6 @@
       }
       drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
     } else {
-      text('路灯点亮中 ' + lampCount + ' / 8', 210, 574, 15, '#fff4bd', 'center', true);
     }
   }
 
@@ -2161,7 +2167,10 @@
       return;
     }
     if (G.state === ST_WIN) {
-      if (id === 'journeyContinue' && journey.active && !journey.final) {
+      if (id === 'journeySkip' && journey.active) {
+        journey.elapsed = JourneySystem.DURATION;
+      }
+      else if (id === 'journeyContinue' && journey.active && !journey.final) {
         journey.active = false;
         startRun(journey.to, G.mode);
       }
