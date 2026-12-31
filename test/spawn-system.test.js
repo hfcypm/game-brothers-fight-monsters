@@ -17,8 +17,9 @@ test('monster creation keeps chapter rules and maps deterministic runtime values
   assert.deepEqual(monster, {
     type: 'mosquito', hp: 1, maxHp: 1,
     x: 210, y: -46, r: 25, vy: 172.5,
-    seed: 75, t: 0, flash: 0, wob: 2.512
+    seed: 75, t: 0, flash: 0
   });
+  assert.ok(Math.abs(monster.wob - 2.512) < 1e-9);
 });
 
 test('boss creation returns the established boss defaults', function () {
@@ -33,8 +34,9 @@ test('boss creation returns the established boss defaults', function () {
 test('pickup creation delegates type selection and preserves entity defaults', function () {
   var pickup = spawn.createPickup(sequence([0.9, 0.5, 0.25]));
   assert.deepEqual(pickup, {
-    kind: 'shield', x: 210, y: -34, r: 21, vy: 148, t: 0, seed: 1.57
+    kind: 'shield', x: 210, y: -34, r: 21, vy: 148, t: 0
   });
+  assert.ok(Math.abs(pickup.seed - 1.57) < 1e-9);
 });
 
 test('manhole creation preserves its spawn bounds and movement defaults', function () {
