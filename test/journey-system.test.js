@@ -9,7 +9,7 @@ test('journey starts at the cleared stop and reaches the next stop smoothly', fu
   var end = journey.pose(0, 1, journey.DURATION);
   assert.deepEqual(start, { x: 77, y: 493, progress: 0 });
   assert.ok(middle.x > start.x && middle.x < end.x);
-  assert.ok(middle.y < start.y && middle.y > end.y);
+  assert.ok(middle.y > start.y && middle.y > end.y);
   assert.deepEqual(end, { x: 302, y: 493, progress: 1 });
 });
 
