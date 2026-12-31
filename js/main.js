@@ -371,6 +371,8 @@
     addFloat(210, 430, '兄弟机甲霸王龙！张嘴发射！', '#8ff5ff', 20, 2.1);
     addImpact(bike.x, bike.y, 18, 112, '#54e8ff', 0.78);
     addImpact(bike.x, bike.y, 10, 82, '#ffb347', 0.62);
+    burst(bike.x - 34, bike.y - 24, 12, '#63eaff');
+    burst(bike.x + 34, bike.y - 24, 12, '#ffb45c');
     addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
     addImpact(b.x, b.y, 12, 82, '#ffe66d', 0.55);
     G.shakeT = Math.max(G.shakeT, 0.18);
@@ -611,7 +613,7 @@
     bike.lean = lerp(bike.lean, clamp((bike.x - px) * 0.10, -0.28, 0.28), Math.min(1, dt * 8));
 
     // 生成怪怪 / 拾取物 / 井盖
-    if (!G.bossAlive) {
+    if (!G.bossAlive && !(G.mechaReturnT > 0)) {
       G.spawnT -= dt;
       if (G.spawnT <= 0) {
         spawnMonster();
@@ -619,7 +621,7 @@
       }
     }
     if (Math.random() < dt * (G.bossAlive ? 0.10 : 0.16)) spawnPickup();
-    if (!G.bossAlive && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
+    if (!G.bossAlive && !(G.mechaReturnT > 0) && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
 
     // 子弹
     for (var i = bullets.length - 1; i >= 0; i--) {
