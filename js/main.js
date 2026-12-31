@@ -4,7 +4,7 @@
  *
  * 简化版设计（v1 可玩原型）：
  * - 一局约 35~50 秒：拖小车躲怪 + 点怪怪打怪，3 秒上手
- * - 单人：一根手指交替「拖车 / 点怪」；双人：左手拖车（哥哥）、右手点怪（弟弟）
+ * - 单人：右手拇指摇杆驾驶、左侧点击射击；双人：哥哥右手摇杆驾驶、弟弟左手点击射击
  * - 3 章（巷子口 / 夜市街 / 外婆家）、3 种萌怪 + 1 个 Boss、3 种拾取物、1 个合体大招
  * - 打倒怪怪点亮路灯，进度条一路追光到外婆家；3 颗爱心，撞怪/井盖扣 1 颗
  */
@@ -458,6 +458,13 @@
     var keyboard = input.getKeyboardIntent();
     if (keyboard.x || keyboard.y) { bike.tx = clamp(bike.tx + keyboard.x * 340 * dt, 72, 348); bike.ty = clamp(bike.ty + keyboard.y * 340 * dt, 360, 688); }
     if (keyboard.shoot) { var nm = nearestMonster(); if (nm) shootAt(nm.x, nm.y); }
+
+    // 右侧拇指摇杆持续产生方向意图；松开后小车停在当前目标位置。
+    var joystick = input.getJoystickIntent();
+    if (joystick.x || joystick.y) {
+      bike.tx = clamp(bike.tx + joystick.x * 320 * dt, 72, 348);
+      bike.ty = clamp(bike.ty + joystick.y * 320 * dt, 360, 688);
+    }
 
     // 小车平滑跟随 + 侧倾
     var px = bike.x, py = bike.y;
@@ -1167,9 +1174,10 @@
     if (G.invT > 0 && G.state === ST_PLAY) { /* 无敌帧已在小车上闪烁 */ }
 
     drawHUD();
+    drawJoystick();
     // 新手提示（前 6 秒）
     if (G.hintT > 0 && G.runT < 6) {
-      var msg = G.mode === 'dual' ? '哥哥拖车 · 弟弟点怪！' : '拖动小车躲一躲，点怪怪打它！';
+      var msg = G.mode === 'dual' ? '哥哥：右侧摇杆驾驶 · 弟弟：左侧点怪！' : '右侧摇杆驾驶 · 左侧点怪射击！';
       var a = clamp(G.hintT, 0, 1);
       ctx.globalAlpha = a;
       chip(96, 352, 228, 36, msg, 'rgba(255,140,66,0.94)');
@@ -1227,8 +1235,8 @@
       ctx.fillStyle = '#ff5a4e'; rr(bx2, by2, bw2 * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 13, 7); ctx.fill();
     }
 
-    // 合体技大按钮（右下，拇指易点）
-    var sx = 356, sy = 648, sr = 40;
+    // 合体技按钮移至左下角，给右侧方向摇杆留出完整拇指操作区。
+    var sx = 66, sy = 632, sr = 34;
     var ready = G.energy >= 100;
     ctx.save();
     if (ready) { ctx.shadowColor = '#ffd93b'; ctx.shadowBlur = 18 + Math.sin(G.time * 8) * 6; }
@@ -1244,14 +1252,43 @@
     text(ready ? '兄弟同心!' : Math.floor(G.energy) + '%', sx, sy + 17, ready ? 15 : 14, '#ffffff', 'center', true);
     buttons.push({ id: 'skill', x: sx - sr, y: sy - sr, w: sr * 2, h: sr * 2 });
 
-    // 模式提示条（双人时常驻左右手提示）
+    // 模式提示条：左右操作分区与实际触控布局保持一致。
     if (G.mode === 'dual') {
-      chip(16, 694, 150, 34, '🖐️ 哥哥：拖小车', 'rgba(27,154,141,0.9)');
-      chip(DESIGN_W - 166, 694, 150, 34, '👆 弟弟：点怪怪', 'rgba(255,140,66,0.9)');
+      chip(16, 694, 188, 34, '👆 弟弟：左侧点怪射击', 'rgba(255,140,66,0.9)');
+      chip(DESIGN_W - 204, 694, 188, 34, '🕹️ 哥哥：右侧摇杆', 'rgba(27,154,141,0.9)');
     } else {
-      chip(16, 694, 196, 34, '🖐️ 拖小车 · 👆 点怪怪', 'rgba(20,16,52,0.55)');
+      chip(16, 694, 250, 34, '👆 左侧射击 · 🕹️ 右侧驾驶', 'rgba(20,16,52,0.55)');
     }
   }
+  // 固定在右下区域的半透明摇杆，让小朋友明确知道拇指可在此拖动驾驶。
+  function drawJoystick() {
+    var cx = 326, cy = 574, baseR = 64, knobR = 25, travel = 34;
+    var intent = input.getJoystickIntent();
+    ctx.save();
+    ctx.globalAlpha = 0.96;
+    ctx.fillStyle = 'rgba(15,20,48,0.30)';
+    circle(cx, cy, baseR + 7); ctx.fill();
+    ctx.fillStyle = 'rgba(145,225,225,0.18)';
+    circle(cx, cy, baseR); ctx.fill();
+    ctx.strokeStyle = 'rgba(220,255,255,0.55)'; ctx.lineWidth = 3;
+    circle(cx, cy, baseR); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2;
+    circle(cx, cy, 39); ctx.stroke();
+    text('▲', cx, cy - 43, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('▼', cx, cy + 43, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('◀', cx - 43, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    text('▶', cx + 43, cy, 13, 'rgba(255,255,255,0.68)', 'center', true);
+    var kx = cx + intent.x * travel, ky = cy + intent.y * travel;
+    ctx.fillStyle = 'rgba(235,255,255,0.30)'; circle(kx, ky, knobR + 5); ctx.fill();
+    var knob = ctx.createRadialGradient(kx - 8, ky - 9, 3, kx, ky, knobR);
+    knob.addColorStop(0, 'rgba(255,255,255,0.92)');
+    knob.addColorStop(1, 'rgba(75,178,183,0.82)');
+    ctx.fillStyle = knob; circle(kx, ky, knobR); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 2; circle(kx, ky, knobR); ctx.stroke();
+    ctx.restore();
+    text('拇指操控方向', cx, cy + 82, 14, '#eaffff', 'center', true);
+  }
+
   function drawPauseOverlay() {
     ctx.fillStyle = 'rgba(10,8,32,0.55)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
     textStroke('休息一下', 210, 250, 40, '#ffffff', '#3a3370', 8);
@@ -1438,28 +1475,26 @@
     // 菜单浮层打开时，点面板外关闭
     if (G.state === ST_MENU && G.overlay) { G.overlay = null; return; }
     if (G.state !== ST_PLAY) return;
-    // 点到怪怪（含略偏一点点）立刻射击——小朋友最常点的就是怪怪本体，不管它在哪里
-    var onMonster = false;
+    // 右侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触抢占怪物点击。
+    if (p.x >= 210) {
+      if (dist2(p.x, p.y, 326, 574) <= 78 * 78) {
+        input.beginJoystick(id, p, { x: 326, y: 574 }, 64);
+      }
+      return;
+    }
+    // 左侧点中怪怪时瞄准它；点在空处则自动瞄准最近怪怪，单人也容易上手。
+    var targetMonster = null;
     for (var mi = 0; mi < monsters.length; mi++) {
       var mm = monsters[mi];
-      if (CollisionSystem.pointHitsMonster(p, mm)) { onMonster = true; break; }
+      if (CollisionSystem.pointHitsMonster(p, mm)) { targetMonster = mm; break; }
     }
-    // 拖车：下半屏且尚无小车触点；双人模式右半屏一律走射击（弟弟的手）
-    var wantDrive = !input.hasBikePointer() && p.y > 330 && !(G.mode === 'dual' && p.x > 210);
-    if (onMonster || !wantDrive) {
-      shootAt(p.x, p.y);
-    } else {
-      var target = input.beginBikeDrag(id, p, bike.x, bike.y);
-      if (target) { bike.tx = target.x; bike.ty = target.y; }
-    }
+    if (!targetMonster) targetMonster = nearestMonster();
+    if (targetMonster) shootAt(targetMonster.x, targetMonster.y);
   }
   function onMove(clientX, clientY, id) {
     if (G.state !== ST_PLAY) return;
     var p = toDesign(clientX, clientY);
-    var target = input.moveBikeDrag(id, p);
-    if (!target) return;
-    bike.tx = target.x;
-    bike.ty = target.y;
+    input.moveJoystick(id, p, { x: 326, y: 574 }, 64);
   }
   function onUp(id) { input.endPointer(id); }
 
