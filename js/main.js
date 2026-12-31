@@ -634,7 +634,7 @@
   function drawBike(x, y, sc) {
     sc = sc || 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(bike.lean);
-    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT);
+    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT, bike.lean);
     var flashing = (G.state === ST_PLAY && pose.damageFlash);
     if (flashing) ctx.globalAlpha = 0.45;
     var bodyCol = BIKE_COLORS[S.bikeColor];
@@ -669,7 +669,7 @@
     ctx.fillStyle = '#fff'; ellipse(-19, 4 + lp * 7, 7, 4); ctx.fill(); ellipse(19, 4 + rp * 7, 7, 4); ctx.fill();
 
     // 骑手上身随踏频轻微起伏，射击动作由独立 pose 驱动。
-    ctx.save(); ctx.translate(0, pose.riderBob);
+    ctx.save(); ctx.translate(0, pose.riderBob); ctx.rotate(pose.riderTilt);
     // 哥哥（阿瑞，前排）：橙色上衣 + 红色头盔
     ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
     ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
@@ -712,7 +712,7 @@
     // 飘动的小围巾（速度感）
     ctx.fillStyle = '#ff5a4e';
     var wave = pose.scarfWave;
-    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-24, 10 + wave); ctx.lineTo(-9, 14); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-24 - pose.scarfTrail, 10 + wave); ctx.lineTo(-9, 14); ctx.closePath(); ctx.fill();
     ctx.restore(); // rider pose
 
     ctx.restore(); ctx.globalAlpha = 1;
