@@ -6,6 +6,7 @@ require('./js/core/spawn-system.js');
 require('./js/core/combat-system.js');
 require('./js/core/collision-system.js');
 require('./js/core/input-manager.js');
+require('./js/config/control-layout.js');
 require('./js/core/animation-system.js');
 require('./js/core/monster-animation-system.js');
 require('./js/core/game-loop.js');
