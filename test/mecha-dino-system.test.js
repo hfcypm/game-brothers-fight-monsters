@@ -19,6 +19,9 @@ test('mecha dinosaur pose opens the jaw, recoils and glows when firing', () => {
 test('transformation enlarges the mecha dinosaurs and the return animation settles them', () => {
   const transforming = MechaDinoSystem.pose(0, 0, 1.25, 0);
   const returning = MechaDinoSystem.pose(0, 0, 0, 1);
-  assert.ok(transforming.scale > 0.88);
-  assert.ok(returning.scale < 0.88);
+  const idle = MechaDinoSystem.pose(0, 0, 0, 0);
+  const returnStart = MechaDinoSystem.pose(0, 0, 0, 1.05);
+  assert.ok(transforming.scale > idle.scale);
+  assert.equal(returnStart.scale, idle.scale);
+  assert.ok(returning.scale < returnStart.scale);
 });
