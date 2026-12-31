@@ -287,16 +287,13 @@
     });
   }
   function spawnMonster() {
-    var roll = Math.random(), type = 'gulu';
-    if (G.chapter === 1) { type = roll < 0.55 ? 'gulu' : (roll < 0.85 ? 'mosquito' : 'homework'); }
-    else if (G.chapter === 2) { type = roll < 0.45 ? 'gulu' : (roll < 0.72 ? 'mosquito' : 'homework'); }
-    else if (G.runT > 9 && roll < 0.22) type = 'mosquito';
-    var hp = type === 'homework' ? 2 : 1;
+    // GameRules decides the monster archetype and balance; this layer supplies runtime randomness and position.
+    var profile = GameRules.monsterProfile(G.chapter, G.runT, Math.random());
     monsters.push({
-      type: type, hp: hp, maxHp: hp,
+      type: profile.type, hp: profile.hp, maxHp: profile.hp,
       x: rand(85, 335), y: -46,
-      r: type === 'homework' ? 34 : (type === 'mosquito' ? 25 : 31),
-      vy: rand(105, 145) * ch().speed * (type === 'mosquito' ? 1.25 : 1),
+      r: profile.radius,
+      vy: rand(105, 145) * ch().speed * profile.speedMultiplier,
       seed: rand(0, 100), t: 0, flash: 0, wob: rand(0, 6.28)
     });
   }
@@ -310,8 +307,7 @@
     tone(140, 0.5, 'sawtooth', 0.10, 60);
   }
   function spawnPickup() {
-    var roll = Math.random();
-    var kind = roll < 0.36 ? 'star' : (roll < 0.63 ? 'melon' : (roll < 0.82 ? 'latiao' : 'shield'));
+    var kind = GameRules.pickupKind(Math.random());
     pickups.push({ kind: kind, x: rand(85, 335), y: -34, r: 21, vy: 148, t: 0, seed: rand(0, 6.28) });
   }
   function spawnManhole() {
