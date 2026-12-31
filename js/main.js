@@ -849,7 +849,9 @@
     } else if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
       // Static vector fallback for platforms that cannot decode the sprite sheet.
     } else if (m.type === 'gulu') drawGulu(m);
-    else if (m.type === 'mosquito') drawMosquito(m, pose);
+    else if (m.type === 'mosquito' && drawLoadedSprite('monsterMosquitoSheet', pose.mosquitoWingFrame, 4, -m.r * 1.65, -m.r * 1.65, m.r * 3.3, m.r * 3.3)) {
+      // Dedicated four-frame mosquito art animates the wings; keep Canvas fallback below.
+    } else if (m.type === 'mosquito') drawMosquito(m, pose);
     else if (m.type === 'homework' && drawLoadedAsset('monsterHomework', -m.r * 1.45, -m.r * 1.45, m.r * 2.9, m.r * 2.9)) {
       // The illustrated homework monster is optional; keep the animated Canvas fallback.
     } else if (m.type === 'homework') drawHomework(m);
