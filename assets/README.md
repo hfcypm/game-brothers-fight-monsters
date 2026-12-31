@@ -3,7 +3,7 @@
 ## 当前视觉方向
 - 儿童向、明亮、圆润、易识别的卡通冒险风格。
 - 主角固定为哥哥（青绿色上衣）与弟弟（黄色上衣），骑蓝黄配色自行车。
-- 怪物以夸张轮廓、大眼睛和高对比色呈现；Boss 使用紫色主体与红色发光眼睛。
+- 怪物以夸张轮廓、大眼睛和高对比色呈现；六个章节 Boss 使用各自的轮廓、配色和主题道具。
 
 ## 资源清单
 - `hero-bike.svg`：菜单主视觉，透明背景。
@@ -12,6 +12,12 @@
 - `monster-boss.svg`：熄灯大王独立角色图。
 - `monster-homework.svg`：作业怪独立角色图；图片未加载时继续使用 Canvas 动态绘制。
 - `monster-mosquito-sheet.svg`：蚊子怪 4 帧横向 Sprite Sheet，表现振翅；加载失败时回退到 Canvas 绘制。
+- `boss-alley-troublemaker.svg`：第一关巷口捣蛋王，尖角和小灯泡造型。
+- `boss-mosquito-captain.svg`：第二关蚊子怪队长，四片翅膀和飞行姿态。
+- `boss-homework-doctor.svg`：第三关作业怪博士，作业本身体与铅笔手杖。
+- `boss-bridge-twins.svg`：第四关桥头双子怪，两只角色并肩出现。
+- `boss-oldtown-general.svg`：第五关老街守灯将军，头盔和灯笼徽记。
+- `boss-blackout-king.svg`：最终关熄灯大王，皇冠和暗影光环。
 
 ## 接入原则
 - 资源由 `js/platform/assets.js` 统一加载，避免在游戏循环中反复创建 Image。
