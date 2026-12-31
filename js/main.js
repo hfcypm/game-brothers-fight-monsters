@@ -407,10 +407,19 @@
     var origin;
     if (G.bossAlive) {
       var side = 1;
-      origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, side);
-      G.mechaShotSide = 1;
       G.mechaMuzzleSide = side;
       G.mechaMuzzleT = 0.22;
+      // Aim the dorsal cannon first, then derive the projectile origin from that same barrel angle.
+      G.mechaCannonAngle = Math.atan2(ty - (bike.y - 5), tx - (bike.x + 48));
+      origin = MechaDinoSystem.backCannonPosition(
+        bike.x + 48, bike.y - 5, G.mechaCannonAngle,
+        G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
+      );
+      G.mechaCannonAngle = Math.atan2(ty - origin.y, tx - origin.x);
+      origin = MechaDinoSystem.backCannonPosition(
+        bike.x + 48, bike.y - 5, G.mechaCannonAngle,
+        G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
+      );
     } else {
       origin = slingshotWorldPosition();
       bike.shotT = 0.16;
@@ -1171,6 +1180,34 @@
     ctx.fillStyle = side === 0 ? '#8ffff2' : '#ffb347';
     circle(-25, 5, 3); ctx.fill(); circle(25, 5, 3); ctx.fill();
     ctx.fillStyle = '#ffffff'; circle(-26, 4, 1); ctx.fill(); circle(24, 4, 1); ctx.fill();
+
+    if (side === 1) {
+      // Heavy twin-pod dorsal flame cannon. It rotates with the aiming vector.
+      var cannonAngle = Number.isFinite(G.mechaCannonAngle) ? G.mechaCannonAngle : -Math.PI / 2;
+      ctx.save();
+      ctx.translate(0, -28);
+      ctx.rotate(cannonAngle + Math.PI / 2);
+      // Reinforced rotating turret and hydraulic mount.
+      ctx.fillStyle = '#26314a'; rr(-25, -2, 50, 25, 8); ctx.fill();
+      ctx.strokeStyle = '#ffe0a0'; ctx.lineWidth = 2.5; rr(-25, -2, 50, 25, 8); ctx.stroke();
+      ctx.fillStyle = '#52617a'; rr(-8, 8, 16, 14, 4); ctx.fill();
+      ctx.fillStyle = '#ffb347'; circle(0, 13, 4); ctx.fill();
+      // Twin energy magazines on either side of the barrel.
+      for (var pod = -1; pod <= 1; pod += 2) {
+        ctx.fillStyle = '#8d3c2d'; rr(pod * 18 - 7, -12, 14, 29, 5); ctx.fill();
+        ctx.strokeStyle = '#ffd18a'; ctx.lineWidth = 2; rr(pod * 18 - 7, -12, 14, 29, 5); ctx.stroke();
+        ctx.fillStyle = '#ff9a36'; rr(pod * 18 - 4, -8, 8, 18, 3); ctx.fill();
+        ctx.fillStyle = '#fff0b5'; circle(pod * 18, -4, 2.5); ctx.fill();
+      }
+      // Oversized barrel with a glowing muzzle ring.
+      ctx.fillStyle = '#27334d'; rr(-9, -48, 18, 43, 6); ctx.fill();
+      ctx.strokeStyle = '#ffdf9b'; ctx.lineWidth = 2.5; rr(-9, -48, 18, 43, 6); ctx.stroke();
+      ctx.fillStyle = '#a94b2e'; rr(-6, -43, 12, 30, 4); ctx.fill();
+      ctx.fillStyle = '#fff0b5'; rr(-11, -53, 22, 9, 4); ctx.fill();
+      ctx.strokeStyle = '#ff9b35'; ctx.lineWidth = 3; rr(-11, -53, 22, 9, 4); ctx.stroke();
+      ctx.fillStyle = '#fffbe0'; circle(0, -48, 3.5); ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -1192,7 +1229,11 @@
 
   function drawMechaMuzzleFlash() {
     if (!(G.mechaMuzzleT > 0) || !G.bossAlive) return;
-    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, 1);
+    var origin = MechaDinoSystem.backCannonPosition(
+      bike.x + 48, bike.y - 5,
+      Number.isFinite(G.mechaCannonAngle) ? G.mechaCannonAngle : -Math.PI / 2,
+      G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
+    );
     var alpha = Math.min(1, G.mechaMuzzleT / 0.22);
     ctx.save(); ctx.globalAlpha = alpha;
     var glow = ctx.createRadialGradient(origin.x, origin.y, 2, origin.x, origin.y, 38);
