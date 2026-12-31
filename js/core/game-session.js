@@ -24,6 +24,7 @@
       spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shieldT: 0, shakeT: 0, flashT: 0,
       bossSpawned: false, bossAlive: false, bossMinionT: 0, boss: null,
       shareUsed: false, failTitle: defaultFailTitle || '', endStars: 0,
+      finishHintShown: false,
       overlay: null,
       hintT: 0
     };
@@ -60,6 +61,7 @@
     next.boss = null;
     next.bossMinionT = 3;
     next.shareUsed = false;
+    next.finishHintShown = false;
     next.hintT = 6;
     return next;
   }
