@@ -1435,7 +1435,7 @@
     var stops = [
       { x: 77, y: 493, icon: '🏮', label: '巷子口' },
       { x: 302, y: 493, icon: '🌳', label: '小公园' },
-      { x: 112, y: 431, icon: '🎪', label: '热闹夜市' },
+      { x: 112, y: 408, icon: '🎪', label: '热闹夜市' },
       { x: 309, y: 390, icon: '🌉', label: '河边小桥' },
       { x: 125, y: 307, icon: '🏘️', label: '老街广场' },
       { x: 309, y: 274, icon: '🍉', label: '外婆家' }
