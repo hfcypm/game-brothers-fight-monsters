@@ -164,7 +164,7 @@
     '别划走，就一局，30 秒。',
     '这条街的灯，就靠哥俩了。'
   ];
-  var PRAISE = ['啪——中了！', '好准！', '小豆真厉害！', '灯亮啦！', '哥俩配合得真好！'];
+  var PRAISE = ['啪——中了！', '好准！', '小霖真厉害！', '灯亮啦！', '哥俩配合得真好！'];
   var BIKE_COLORS = ['#ff5a4e', '#3aa0ff', '#37c978', '#ffb020'];
 
   var save = store.get('brothersFightMonsters_v1', null) || {};
@@ -654,7 +654,7 @@
     ctx.beginPath(); ctx.moveTo(11, -16); ctx.lineTo(19, 2 + rp * 7); ctx.stroke();
     ctx.fillStyle = '#fff'; ellipse(-19, 4 + lp * 7, 7, 4); ctx.fill(); ellipse(19, 4 + rp * 7, 7, 4); ctx.fill();
 
-    // 哥哥（阿勇，前排）：橙色上衣 + 红色头盔
+    // 哥哥（阿瑞，前排）：橙色上衣 + 红色头盔
     ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
     ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(-23, -38); ctx.moveTo(14, -26); ctx.lineTo(23, -38); ctx.stroke(); // 手臂扶把
@@ -663,7 +663,7 @@
     ctx.fillRect(-14, -47, 28, 3.5);
     ctx.fillStyle = '#fff'; ctx.fillRect(-3, -50, 6, 4); // 头盔灯条
 
-    // 弟弟（小豆，后座）：绿色上衣 + 黄色反戴帽，手持弹弓
+    // 弟弟（小霖，后座）：绿色上衣 + 黄色反戴帽，手持弹弓
     ctx.fillStyle = '#37c978'; rr(-16, 2, 32, 26, 10); ctx.fill();
     ctx.fillStyle = '#ffd9b3'; circle(0, -6, 14.5); ctx.fill(); // 头（离镜头更近，画大一点）
     ctx.fillStyle = '#ffd93b'; ctx.beginPath(); ctx.arc(0, -9, 15, Math.PI, 0); ctx.fill(); // 黄帽
