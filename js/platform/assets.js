@@ -9,7 +9,8 @@
     heroBike: 'assets/art/hero-bike.svg',
     monsterGulu: 'assets/art/monster-gulu.svg',
     monsterGuluSheet: 'assets/art/monster-gulu-sheet.svg',
-    monsterBoss: 'assets/art/monster-boss.svg'
+    monsterBoss: 'assets/art/monster-boss.svg',
+    monsterHomework: 'assets/art/monster-homework.svg'
   };
 
   function createAssetManager(options) {
