@@ -18,6 +18,7 @@
 - `boss-bridge-twins.svg`：第四关桥头双子怪，两只角色并肩出现。
 - `boss-oldtown-general.svg`：第五关老街守灯将军，头盔和灯笼徽记。
 - `boss-blackout-king.svg`：最终关熄灯大王，皇冠和暗影光环。
+- `adventure-world-map.svg`：六站冒险世界地图底图，包含蜿蜒道路、街区地标、河流、公园和温暖的外婆家；动态路灯状态、星级和可点击节点由 Canvas 绘制。
 
 ## 接入原则
 - 资源由 `js/platform/assets.js` 统一加载，避免在游戏循环中反复创建 Image。
