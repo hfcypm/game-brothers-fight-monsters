@@ -654,6 +654,14 @@
           } else if (bossVariant === 4) {
             mo.x = 210 + Math.sin(mo.t * 0.95) * 94;
             mo.y = 230 + Math.sin(mo.t * 1.8) * 12;
+          } else if (bossVariant === 5) {
+            mo.x = 210 + Math.sin(mo.t * (mo.phase2 ? 2.8 : 1.65)) * 118;
+            mo.y = 230 + Math.sin(mo.t * 4.1) * 20;
+            mo.shielded = (mo.t % (mo.phase2 ? 4.0 : 5.4)) < 1.25;
+          } else if (bossVariant === 6) {
+            mo.x = 210 + Math.sin(mo.t * (mo.phase2 ? 2.35 : 1.25)) * 124;
+            mo.y = 230 + Math.sin(mo.t * 2.7) * (mo.phase2 ? 30 : 16);
+            mo.shielded = (mo.t % (mo.phase2 ? 4.2 : 6.0)) < (mo.phase2 ? 1.5 : 1.0);
           } else {
             var finalSpeed = mo.phase3 ? 2.65 : (mo.phase2 ? 1.75 : 0.95);
             mo.x = 210 + Math.sin(mo.t * finalSpeed) * (mo.phase3 ? 128 : 78);
@@ -667,7 +675,7 @@
           addFloat(210, 326, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.7);
           sfx.power();
         }
-        if ((mo.variant || 0) === 5 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
+        if ((mo.variant || 0) === 7 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
           mo.phase3 = true;
           addImpact(mo.x, mo.y, 54, 158, '#fff0a8', 0.82);
           burst(mo.x, mo.y, 34, '#ffd45d');
@@ -680,7 +688,8 @@
           spawnMonster();
           var bossVariantForSpawn = mo.variant || 0;
           if (bossVariantForSpawn === 4) G.bossMinionT = mo.phase2 ? rand(1.35, 1.8) : rand(2.1, 2.7);
-          else if (bossVariantForSpawn === 5) G.bossMinionT = mo.phase3 ? rand(1.05, 1.4) : (mo.phase2 ? rand(1.6, 2.0) : rand(2.8, 3.4));
+          else if (bossVariantForSpawn === 7) G.bossMinionT = mo.phase3 ? rand(1.05, 1.4) : (mo.phase2 ? rand(1.6, 2.0) : rand(2.8, 3.4));
+          else if (bossVariantForSpawn === 5 || bossVariantForSpawn === 6) G.bossMinionT = mo.phase2 ? rand(1.8, 2.4) : rand(3.0, 3.8);
           else G.bossMinionT = mo.phase2 ? rand(1.9, 2.6) : rand(3.2, 4.2);
         }
       } else {
@@ -767,6 +776,17 @@
       ctx.fillStyle = '#52344d'; rr(x + 12, y + 48, 12, 28, 6); ctx.fill();
       ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 3, y + 17); ctx.quadraticCurveTo(x + 18, y + 3, x + 33, y + 17); ctx.stroke();
       ctx.fillStyle = '#ffe98a'; circle(x + 7, y + 18, 3); ctx.fill(); circle(x + 29, y + 18, 3); ctx.fill();
+    } else if (style === 'funfair') {
+      // 摩天轮、彩灯和旋转木马剪影，形成游乐园专属路边地标。
+      ctx.fillStyle = 'rgba(48,34,92,0.94)'; rr(x, y + 28, 36, 48, 5); ctx.fill();
+      ctx.strokeStyle = '#ffd45d'; ctx.lineWidth = 2.5; circle(x + 18, y + 19, 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + 18, y + 3); ctx.lineTo(x + 18, y + 35); ctx.moveTo(x + 2, y + 19); ctx.lineTo(x + 34, y + 19); ctx.stroke();
+      for (var fi = 0; fi < 4; fi++) { ctx.fillStyle = ['#ff6b81', '#4ecdc4', '#fff0a8', '#a29bfe'][fi]; circle(x + 18 + Math.cos(fi * Math.PI / 2) * 16, y + 19 + Math.sin(fi * Math.PI / 2) * 16, 3.5); ctx.fill(); }
+    } else if (style === 'firefly-valley') {
+      // 山谷树影与漂浮萤火虫，夜色中点点发光。
+      ctx.fillStyle = 'rgba(20,67,65,0.95)'; rr(x, y + 29, 36, 47, 5); ctx.fill();
+      ctx.fillStyle = '#2f8b68'; circle(x + 8, y + 24, 14); ctx.fill(); circle(x + 27, y + 19, 16); ctx.fill();
+      for (var glowIndex = 0; glowIndex < 5; glowIndex++) { ctx.fillStyle = glowIndex % 2 ? '#baff77' : '#fff2a1'; circle(x + 5 + glowIndex * 7, y + 5 + (glowIndex % 2) * 10, 2.8); }
     } else if (style === 'grandma-yard') {
       // 外婆家院墙、木门和西瓜藤，强化终点院落氛围。
       ctx.fillStyle = 'rgba(37,54,54,0.92)';
@@ -1135,8 +1155,8 @@
         drawStar(Math.cos(shieldAngle) * 69, -8 + Math.sin(shieldAngle) * 69, 5, shieldAngle, '#c9fbff');
       }
     }
-    var bossArts = ['monsterBossAlley', 'monsterBossMosquito', 'monsterBossHomework', 'monsterBossTwins', 'monsterBossGeneral', 'monsterBossKing'];
-    var bossArt = bossArts[Math.max(0, Math.min(5, m.variant || 0))];
+    var bossArts = ['monsterBossAlley', 'monsterBossMosquito', 'monsterBossHomework', 'monsterBossTwins', 'monsterBossGeneral', 'monsterBossFunfair', 'monsterBossFirefly', 'monsterBossKing'];
+    var bossArt = bossArts[Math.max(0, Math.min(7, m.variant || 0))];
     if (drawLoadedAsset(bossArt, -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
     // 大灯泡脑袋 + 开关身体
     ctx.fillStyle = '#3a3370'; ellipse(0, 52, 40, 12); ctx.fill(); // 影子（已在外层画，补暗裙）
