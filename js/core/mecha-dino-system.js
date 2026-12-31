@@ -14,7 +14,7 @@
   function pose(time, shotT, transformT, returning) {
     var firing = clamp((Number(shotT) || 0) / 0.22, 0, 1);
     var transform = clamp((Number(transformT) || 0) / 1.25, 0, 1);
-    var returnBlend = clamp(Number(returning) || 0, 0, 1);
+    var returnBlend = 1 - clamp(Number(returning) || 0, 0, 1.05) / 1.05;
     return {
       jawOpen: clamp(0.08 + Math.max(0, Math.sin((Number(time) || 0) * 4.5)) * 0.08 + firing * 0.82, 0, 1),
       recoil: firing * 3.5,
