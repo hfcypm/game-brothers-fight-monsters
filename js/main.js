@@ -14,6 +14,9 @@
   /* ================= 1. 环境适配：微信小游戏 / 网页 ================= */
   var isWX = (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function');
   var DESIGN_W = 420, DESIGN_H = 740;
+  // Gameplay-only visual scale: make both brothers easier for children to notice.
+  // Keep gameplay coordinates, collision geometry and touch layout unchanged.
+  var PLAYER_VISUAL_SCALE = 1.2;
 
   var canvas = null, ctx = null;
   var viewW = DESIGN_W, viewH = DESIGN_H, dpr = 1;
@@ -357,8 +360,8 @@
     var riderY = localX * riderSin + localY * riderCos;
     var bikeCos = Math.cos(bike.lean), bikeSin = Math.sin(bike.lean);
     return {
-      x: bike.x + riderX * bikeCos - riderY * bikeSin,
-      y: bike.y + riderX * bikeSin + riderY * bikeCos
+      x: bike.x + (riderX * bikeCos - riderY * bikeSin) * PLAYER_VISUAL_SCALE,
+      y: bike.y + (riderX * bikeSin + riderY * bikeCos) * PLAYER_VISUAL_SCALE
     };
   }
   function shootAt(tx, ty) {
@@ -781,17 +784,21 @@
     ctx.save(); ctx.translate(0, pose.riderBob - pose.victoryBounce); ctx.rotate(pose.riderTilt);
     // 哥哥（阿瑞，前排）：橙色上衣 + 红色头盔
     ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
+    ctx.strokeStyle = '#fff1d5'; ctx.lineWidth = 3; rr(-17, -34, 34, 30, 11); ctx.stroke();
     ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
     var armRaise = pose.armRaise;
     ctx.beginPath(); ctx.moveTo(-14, -26); ctx.lineTo(-23, -38 - armRaise); ctx.moveTo(14, -26); ctx.lineTo(23, -38 - armRaise); ctx.stroke(); // 骑行时扶把，通关时举手欢呼
-    ctx.fillStyle = '#ffd9b3'; circle(0, -44, 13); ctx.fill(); // 头
+    ctx.fillStyle = '#ffd9b3'; circle(0, -44, 13); ctx.fill();
+    ctx.strokeStyle = '#fff1d5'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(0, -44, 13, 0, Math.PI * 2); ctx.stroke(); // 清晰脸部轮廓
     ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(0, -46, 13.5, Math.PI, 0); ctx.fill(); // 头盔
     ctx.fillRect(-14, -47, 28, 3.5);
     ctx.fillStyle = '#fff'; ctx.fillRect(-3, -50, 6, 4); // 头盔灯条
 
     // 弟弟（小霖，后座）：绿色上衣 + 黄色反戴帽，手持弹弓
     ctx.fillStyle = '#37c978'; rr(-16, 2, 32, 26, 10); ctx.fill();
-    ctx.fillStyle = '#ffd9b3'; circle(0, -6, 14.5); ctx.fill(); // 头（离镜头更近，画大一点）
+    ctx.strokeStyle = '#eaffdf'; ctx.lineWidth = 3; rr(-16, 2, 32, 26, 10); ctx.stroke();
+    ctx.fillStyle = '#ffd9b3'; circle(0, -6, 14.5); ctx.fill();
+    ctx.strokeStyle = '#fff1d5'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(0, -6, 14.5, 0, Math.PI * 2); ctx.stroke(); // 加强脸部轮廓
     ctx.fillStyle = '#ffd93b'; ctx.beginPath(); ctx.arc(0, -9, 15, Math.PI, 0); ctx.fill(); // 黄帽
     ctx.fillRect(-16, -10, 32, 4);
     ctx.fillRect(-4, -3, 8, 10); // 帽檐反戴到脑后
@@ -1239,7 +1246,7 @@
     pickups.forEach(drawPickup);
     var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(drawMonster);
-    drawBike(bike.x, bike.y, 1);
+    drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
     drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
@@ -1442,7 +1449,7 @@
     manholes.forEach(drawManhole);
     pickups.forEach(drawPickup);
     monsters.slice().sort(function (a, b) { return a.y - b.y; }).forEach(drawMonster);
-    drawBike(bike.x, bike.y, 1);
+    drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
     drawParticles();
     buttons = saved;
   }
