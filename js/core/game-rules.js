@@ -21,10 +21,37 @@
   function isBossEnraged(hp, maxHp) {
     return maxHp > 0 && hp <= maxHp * 0.5;
   }
+  // Selects monster balance data from deterministic inputs; callers own randomness and positioning.
+  function monsterProfile(chapter, runTime, roll) {
+    var chance = clampNumber(roll, 0, 0.999999);
+    var type = 'gulu';
+    if (chapter === 1) type = chance < 0.55 ? 'gulu' : (chance < 0.85 ? 'mosquito' : 'homework');
+    else if (chapter === 2) type = chance < 0.45 ? 'gulu' : (chance < 0.72 ? 'mosquito' : 'homework');
+    else if (runTime > 9 && chance < 0.22) type = 'mosquito';
+    return {
+      type: type,
+      hp: type === 'homework' ? 2 : 1,
+      radius: type === 'homework' ? 34 : (type === 'mosquito' ? 25 : 31),
+      speedMultiplier: type === 'mosquito' ? 1.25 : 1
+    };
+  }
+  // Maps a normalized random roll to a pickup type; probabilities live in the domain layer.
+  function pickupKind(roll) {
+    var chance = clampNumber(roll, 0, 0.999999);
+    return chance < 0.36 ? 'star' : (chance < 0.63 ? 'melon' : (chance < 0.82 ? 'latiao' : 'shield'));
+  }
   function clampNumber(value, min, max) {
     var number = Number(value);
     if (!Number.isFinite(number)) return min;
     return Math.max(min, Math.min(max, number));
   }
-  return { starsForHearts: starsForHearts, rankScores: rankScores, comboBonus: comboBonus, isBossEnraged: isBossEnraged, clampNumber: clampNumber };
+  return {
+    starsForHearts: starsForHearts,
+    rankScores: rankScores,
+    comboBonus: comboBonus,
+    isBossEnraged: isBossEnraged,
+    monsterProfile: monsterProfile,
+    pickupKind: pickupKind,
+    clampNumber: clampNumber
+  };
 }));
