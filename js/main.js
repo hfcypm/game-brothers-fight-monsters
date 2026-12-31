@@ -60,7 +60,9 @@
     ? require('./core/combat-system.js') : window.CombatSystem;
   var CollisionSystem = (typeof module === 'object' && module.exports)
     ? require('./core/collision-system.js') : window.CollisionSystem;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem) throw new Error('Game modules failed to load');
+  var InputManager = (typeof module === 'object' && module.exports)
+    ? require('./core/input-manager.js') : window.InputManager;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -185,8 +187,7 @@
   for (var si = 0; si < 46; si++) starsBg.push({ x: rand(8, DESIGN_W - 8), y: rand(4, 330), r: rand(1, 2.2), p: rand(0, 6.28) });
 
   var buttons = [];
-  var bikeTouchId = null, bikeTouchOff = { x: 0, y: 0 };
-  var keys = {};
+  var input = InputManager.create();
 
   function ch() { return CHAPTERS[G.chapter]; }
 
@@ -201,7 +202,7 @@
     G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
-    bikeTouchId = null;
+    input.releaseBikePointer();
     addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
     addFloat(210, 292, ch().sub, '#ffffff', 17, 1.9);
     sfx.bell();
@@ -401,10 +402,9 @@
     if (c.boss && !G.bossSpawned && G.progress >= 0.62) spawnBoss();
 
     // 键盘（电脑预览）：方向键/WASD 移动，空格自动瞄准最近怪怪
-    var kb = (keys['arrowleft'] || keys['a'] ? -1 : 0) + (keys['arrowright'] || keys['d'] ? 1 : 0);
-    var kbY = (keys['arrowup'] || keys['w'] ? -1 : 0) + (keys['arrowdown'] || keys['s'] ? 1 : 0);
-    if (kb || kbY) { bike.tx = clamp(bike.tx + kb * 340 * dt, 72, 348); bike.ty = clamp(bike.ty + kbY * 340 * dt, 360, 688); }
-    if (keys[' '] || keys['space']) { var nm = nearestMonster(); if (nm) shootAt(nm.x, nm.y); }
+    var keyboard = input.getKeyboardIntent();
+    if (keyboard.x || keyboard.y) { bike.tx = clamp(bike.tx + keyboard.x * 340 * dt, 72, 348); bike.ty = clamp(bike.ty + keyboard.y * 340 * dt, 360, 688); }
+    if (keyboard.shoot) { var nm = nearestMonster(); if (nm) shootAt(nm.x, nm.y); }
 
     // 小车平滑跟随 + 侧倾
     var px = bike.x, py = bike.y;
@@ -1210,12 +1210,8 @@
 
   /* ================= 15. 输入：触摸 / 鼠标 / 键盘 ================= */
   function toDesign(clientX, clientY) {
-    var rx = clientX, ry = clientY;
-    if (!isWX) {
-      var rect = canvas.getBoundingClientRect();
-      rx = clientX - rect.left; ry = clientY - rect.top;
-    }
-    return { x: (rx - offX) / scaleF, y: (ry - offY) / scaleF };
+    var rect = isWX ? null : canvas.getBoundingClientRect();
+    return input.toDesign(clientX, clientY, { isWX: isWX, rect: rect, offX: offX, offY: offY, scale: scaleF });
   }
   function pressButton(x, y) {
     for (var i = buttons.length - 1; i >= 0; i--) {
@@ -1290,23 +1286,22 @@
       if (CollisionSystem.pointHitsMonster(p, mm)) { onMonster = true; break; }
     }
     // 拖车：下半屏且尚无小车触点；双人模式右半屏一律走射击（弟弟的手）
-    var wantDrive = bikeTouchId === null && p.y > 330 && !(G.mode === 'dual' && p.x > 210);
+    var wantDrive = !input.hasBikePointer() && p.y > 330 && !(G.mode === 'dual' && p.x > 210);
     if (onMonster || !wantDrive) {
       shootAt(p.x, p.y);
     } else {
-      bikeTouchId = id;
-      bikeTouchOff.x = bike.x - p.x; bikeTouchOff.y = bike.y - p.y;
-      bike.tx = clamp(p.x + bikeTouchOff.x, 72, 348);
-      bike.ty = clamp(p.y + bikeTouchOff.y, 360, 688);
+      var target = input.beginBikeDrag(id, p, bike.x, bike.y);
+      if (target) { bike.tx = target.x; bike.ty = target.y; }
     }
   }
   function onMove(clientX, clientY, id) {
-    if (id !== bikeTouchId) return;
     var p = toDesign(clientX, clientY);
-    bike.tx = clamp(p.x + bikeTouchOff.x, 72, 348);
-    bike.ty = clamp(p.y + bikeTouchOff.y, 360, 688);
+    var target = input.moveBikeDrag(id, p);
+    if (!target) return;
+    bike.tx = target.x;
+    bike.ty = target.y;
   }
-  function onUp(id) { if (id === bikeTouchId) bikeTouchId = null; }
+  function onUp(id) { input.endPointer(id); }
 
   if (isWX) {
     wx.onTouchStart(function (e) {
@@ -1332,8 +1327,7 @@
     canvas.addEventListener('pointercancel', function (e) { onUp(e.pointerId); });
     canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     window.addEventListener('keydown', function (e) {
-      var k = (e.key || '').toLowerCase();
-      keys[k] = true; if (k === ' ') keys['space'] = true;
+      var k = input.keyDown(e.key);
       if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
       if (k === 'p' || k === 'escape') {
         if (G.state === ST_PLAY) G = GameSession.pause(G);
@@ -1341,11 +1335,10 @@
       }
     });
     window.addEventListener('keyup', function (e) {
-      var k = (e.key || '').toLowerCase();
-      keys[k] = false; if (k === ' ') keys['space'] = false;
+      input.keyUp(e.key);
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) G = GameSession.pause(G);
+      if (document.hidden) { G = GameSession.pause(G); input.clearKeys(); input.releaseBikePointer(); }
     });
   }
 
