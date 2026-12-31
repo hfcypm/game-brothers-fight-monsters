@@ -258,6 +258,7 @@
   function startRun(chapterIdx, mode) {
     G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
+    G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     input.releaseBikePointer();
     addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
@@ -339,9 +340,14 @@
   function spawnBoss() {
     var b = SpawnSystem.createBoss(ch().bossHp);
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
-    addFloat(210, 210, ch().bossName + '来啦！兄弟一起上！', '#ff9f43', 23, 2.0);
+    G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
+    G.progress = Math.min(G.progress, ch().bossAt);
+    addFloat(210, 226, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.2);
     addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
-    tone(140, 0.5, 'sawtooth', 0.10, 60);
+    addImpact(b.x, b.y, 12, 82, '#ffe66d', 0.55);
+    G.shakeT = Math.max(G.shakeT, 0.18);
+    tone(180, 0.55, 'triangle', 0.13, 70);
+    sfx.power();
   }
   function spawnPickup() {
     pickups.push(SpawnSystem.createPickup(Math.random));
@@ -427,6 +433,12 @@
     var boss = m.type === 'boss';
     m.hp = result.hp; m.flash = result.flash;
     m.reactionT = result.killed ? 0 : (boss ? 0.42 : 0.32);
+    if (boss && !result.killed) {
+      m.hitPulseT = 0.24;
+      m.hitCount = (m.hitCount || 0) + 1;
+      G.bossHitPulse = 0.28;
+      G.bossHitCount = (G.bossHitCount || 0) + 1;
+    }
     addImpact(
       m.x, m.y,
       Math.max(5, m.r * 0.35),
@@ -437,9 +449,19 @@
     if (result.killed) killMonster(m, false);
     else {
       drawHitSpark(m.x, m.y, boss);
-      if (boss) G.shakeT = Math.max(G.shakeT, 0.08);
-      burst(m.x, m.y, boss ? 7 : 5, '#ffffff');
-      tone(boss ? 360 : 300, 0.08, 'sine', 0.12, boss ? 620 : 500);
+      if (boss) {
+        addImpact(m.x, m.y, 12, 92, '#ffe66d', 0.38);
+        addImpact(m.x, m.y, 8, 66, '#7df9ff', 0.30);
+        burst(m.x, m.y, (m.hitCount % 3 === 0) ? 28 : 16, '#ffe66d');
+        burst(m.x, m.y, 8, '#ff8bd1');
+        G.shakeT = Math.max(G.shakeT, m.hitCount % 3 === 0 ? 0.16 : 0.10);
+        G.flashT = Math.max(G.flashT, 0.045);
+        if (m.hitCount % 3 === 0) {
+          addFloat(m.x, m.y - 76, '连击！漂亮！', '#ffe66d', 21, 0.85);
+          sfx.power();
+        }
+      } else burst(m.x, m.y, 5, '#ffffff');
+      tone(boss ? 420 : 300, boss ? 0.12 : 0.08, 'sine', boss ? 0.16 : 0.12, boss ? 820 : 500);
     }
   }
   function hurt(reason) {
@@ -494,12 +516,19 @@
     if (G.comboT <= 0) G.combo = 0;
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
-    G.progress += dt / c.duration;
-    if (c.boss && G.bossSpawned && G.bossAlive) G.progress = Math.min(G.progress, 0.93);
+    if (!G.bossAlive) G.progress += dt / c.duration;
+    // Boss encounter is a dedicated phase: the road timer stops until the children win.
+    if (G.bossAlive) G.progress = Math.min(G.progress, c.bossAt);
+    if (G.boss && G.bossAlive) {
+      var bossRatio = clamp(G.boss.hp / G.boss.maxHp, 0, 1);
+      G.bossHpTrail = lerp(Number.isFinite(G.bossHpTrail) ? G.bossHpTrail : 1, bossRatio, Math.min(1, dt * 2.6));
+      G.bossHitPulse = Math.max(0, (G.bossHitPulse || 0) - dt);
+      G.boss.hitPulseT = Math.max(0, (G.boss.hitPulseT || 0) - dt);
+    }
     // Give children a clear, friendly heads-up before the chapter ends.
     if (G.progress >= 0.85 && !G.finishHintShown) {
       G.finishHintShown = true;
-      addFloat(210, 250, c.boss ? '熄灯大王快撑不住啦！再加把劲！' : '前面就是下一站！再坚持一会儿！', '#ffd93b', 21, 2.2);
+      addFloat(210, 250, G.bossAlive ? ch().bossName + '快撑不住啦！再加把劲！' : '前面就是下一站！再坚持一会儿！', '#ffd93b', 21, 2.2);
       sfx.bell();
     }
     if (G.progress >= 1 && !G.bossAlive) { winRun(); return; }
@@ -527,13 +556,15 @@
     bike.lean = lerp(bike.lean, clamp((bike.x - px) * 0.10, -0.28, 0.28), Math.min(1, dt * 8));
 
     // 生成怪怪 / 拾取物 / 井盖
-    G.spawnT -= dt;
-    if (G.spawnT <= 0) {
-      spawnMonster();
-      G.spawnT = c.spawn * rand(0.8, 1.2) * (G.runT < 4 ? 1.5 : 1);
+    if (!G.bossAlive) {
+      G.spawnT -= dt;
+      if (G.spawnT <= 0) {
+        spawnMonster();
+        G.spawnT = c.spawn * rand(0.8, 1.2) * (G.runT < 4 ? 1.5 : 1);
+      }
     }
-    if (Math.random() < dt * 0.16) spawnPickup();
-    if (G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
+    if (Math.random() < dt * (G.bossAlive ? 0.10 : 0.16)) spawnPickup();
+    if (!G.bossAlive && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
 
     // 子弹
     for (var i = bullets.length - 1; i >= 0; i--) {
@@ -552,6 +583,7 @@
       var mo = monsters[k];
       mo.t += dt; mo.flash = Math.max(0, mo.flash - dt);
       mo.reactionT = Math.max(0, (mo.reactionT || 0) - dt);
+      mo.hitPulseT = Math.max(0, (mo.hitPulseT || 0) - dt);
       if (mo.type === 'boss') {
         if (!mo.entered) { mo.y += mo.vy * dt; if (mo.y >= 148) mo.entered = true; }
         else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
@@ -885,6 +917,10 @@
     ctx.save(); ctx.translate(m.x, m.y + pose.bob + pose.hitBob); ctx.rotate(pose.hitTilt);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
     ctx.scale(squash, pose.bodyScaleY);
+    if (m.type === 'boss' && m.hitPulseT > 0) {
+      var hitPulse = Math.sin((m.hitPulseT / 0.24) * Math.PI);
+      ctx.scale(1 + hitPulse * 0.16, 1 - hitPulse * 0.12);
+    }
 
     if (m.type === 'gulu' && drawLoadedSprite('monsterGuluSheet', pose.spriteFrame, 4, -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
       // Animated SVG sprite sheet is the primary art; keep static and Canvas fallbacks.
@@ -984,6 +1020,19 @@
     text('作业', 0, -2, 13, '#4e7dd9', 'center', true);
   }
   function drawBoss(m, pose) {
+    // 每次命中短暂点亮整只 Boss，即使使用 SVG 资源也保留这层冲击光。
+    if (m.hitPulseT > 0) {
+      var pulse = Math.sin((m.hitPulseT / 0.24) * Math.PI);
+      var glow = ctx.createRadialGradient(0, -8, 12, 0, -8, 82 + pulse * 22);
+      glow.addColorStop(0, 'rgba(255,255,255,' + (0.34 + pulse * 0.34) + ')');
+      glow.addColorStop(0.42, 'rgba(255,222,91,' + (0.25 + pulse * 0.42) + ')');
+      glow.addColorStop(1, 'rgba(255,125,190,0)');
+      ctx.fillStyle = glow; circle(0, -8, 92 + pulse * 18); ctx.fill();
+      for (var spark = 0; spark < 4; spark++) {
+        var angle = m.t * 5 + spark * Math.PI / 2;
+        drawStar(Math.cos(angle) * 68, -8 + Math.sin(angle) * 58, 5 + pulse * 5, angle, '#fff7bd');
+      }
+    }
     // 狂暴光环保留在程序层；角色主体优先使用独立美术资源。
     if (m.phase2) {
       ctx.strokeStyle = 'rgba(255,91,129,' + (0.62 + (pose ? pose.glowPulse : 0.5) * 0.32) + ')'; ctx.lineWidth = 5;
@@ -1338,20 +1387,43 @@
     }
     text('🚲', bx + 6 + (bw - 12) * clamp(G.progress, 0, 1), by + bh / 2, 17, '#fff', 'center');
     text('🏠', bx + bw - 10, by + bh / 2, 16, '#fff', 'center');
-    // 分数（右上进度下）
-    chip(DESIGN_W - 142, 104, 116, 30, '⭐ ' + G.score + (G.combo > 1 ? '  🔥×' + G.combo : ''), 'rgba(20,16,52,0.6)');
-    chip(26, 104, 96, 30, '💡 ' + G.lights, 'rgba(20,16,52,0.6)');
-    if (G.rapidT > 0) chip(146, 104, 128, 30, '🌶️ 辣条暴走 ' + Math.ceil(G.rapidT) + 's', 'rgba(230,57,70,0.9)');
-    if (G.shieldT > 0) chip(146, 140, 128, 28, '🛡️ 护盾 ' + Math.ceil(G.shieldT) + 's', 'rgba(35,145,190,0.92)');
-
-    // Boss 血条
+    // Boss 战 HUD：固定在屏幕上方，血量即时下降、金色残影缓慢追赶。
     if (G.bossAlive && G.boss) {
-      var bw2 = 260, bx2 = 80, by2 = 148;
-      ctx.fillStyle = 'rgba(20,16,52,0.7)'; rr(bx2 - 6, by2 - 22, bw2 + 12, 40, 12); ctx.fill();
-      text('熄灯大王', 210, by2 - 12, 15, '#ffb3c8', 'center', true);
-      ctx.fillStyle = '#342e66'; rr(bx2, by2, bw2, 13, 7); ctx.fill();
-      ctx.fillStyle = '#ff5a4e'; rr(bx2, by2, bw2 * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 13, 7); ctx.fill();
+      var bossPanelX = 38, bossPanelY = 96, bossPanelW = 344, bossPanelH = 62;
+      var bossRatio = clamp(G.boss.hp / G.boss.maxHp, 0, 1);
+      var bossTrail = clamp(Number.isFinite(G.bossHpTrail) ? G.bossHpTrail : bossRatio, bossRatio, 1);
+      var barX = 92, barY = 132, barW = 270, barH = 13;
+      var bossPulse = 0.5 + 0.5 * Math.sin(G.time * 7);
+      ctx.save();
+      ctx.shadowColor = '#ff78b7'; ctx.shadowBlur = 10 + bossPulse * 8;
+      var panelGrad = ctx.createLinearGradient(0, bossPanelY, 0, bossPanelY + bossPanelH);
+      panelGrad.addColorStop(0, 'rgba(64,37,111,0.97)'); panelGrad.addColorStop(1, 'rgba(25,22,70,0.97)');
+      ctx.fillStyle = panelGrad; rr(bossPanelX, bossPanelY, bossPanelW, bossPanelH, 16); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,226,126,0.88)'; ctx.lineWidth = 2; rr(bossPanelX, bossPanelY, bossPanelW, bossPanelH, 16); ctx.stroke();
+      ctx.restore();
+      text('👑', 64, 116, 22, '#fff', 'center', true);
+      textStroke(ch().bossName, 92, 113, 17, '#fff1a8', '#56316e', 3);
+      text('HP ' + Math.max(0, G.boss.hp) + ' / ' + G.boss.maxHp, 346, 113, 12, '#ffffff', 'right', true);
+      ctx.fillStyle = 'rgba(10,8,35,0.9)'; rr(barX, barY, barW, barH, 7); ctx.fill();
+      if (bossTrail > 0) { ctx.fillStyle = '#ffd45c'; rr(barX, barY, barW * bossTrail, barH, 7); ctx.fill(); }
+      if (bossRatio > 0) {
+        var hpGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+        hpGrad.addColorStop(0, '#64f4d2'); hpGrad.addColorStop(0.55, '#ffe45c'); hpGrad.addColorStop(1, '#ff668e');
+        ctx.fillStyle = hpGrad; rr(barX, barY, barW * bossRatio, barH, 7); ctx.fill();
+      }
+      for (var tick = 1; tick < 5; tick++) {
+        var tx = barX + barW * tick / 5;
+        ctx.fillStyle = 'rgba(255,255,255,0.72)'; circle(tx, barY + barH / 2, 1.8); ctx.fill();
+      }
+      if (G.boss.phase2) text('🔥 狂暴啦！', 210, 148, 11, '#ffb3c8', 'center', true);
+      else if (bossRatio <= 0.25) text('再加把劲！快打败它啦！', 210, 148, 11, '#fff0a8', 'center', true);
+      else text('⭐ 一起攻击！', 210, 148, 11, '#d8faff', 'center', true);
     }
+    var hudChipY = G.bossAlive ? 174 : 104;
+    chip(DESIGN_W - 142, hudChipY, 116, 30, '⭐ ' + G.score + (G.combo > 1 ? '  🔥×' + G.combo : ''), 'rgba(20,16,52,0.6)');
+    chip(26, hudChipY, 96, 30, '💡 ' + G.lights, 'rgba(20,16,52,0.6)');
+    if (G.rapidT > 0) chip(146, hudChipY, 128, 30, '🌶️ 辣条暴走 ' + Math.ceil(G.rapidT) + 's', 'rgba(230,57,70,0.9)');
+    if (G.shieldT > 0) chip(146, hudChipY + 36, 128, 28, '🛡️ 护盾 ' + Math.ceil(G.shieldT) + 's', 'rgba(35,145,190,0.92)');
 
     // 合体技按钮移至左下角，给右侧方向摇杆留出完整拇指操作区。
     var sx = ControlLayout.SKILL.x, sy = ControlLayout.SKILL.y, sr = ControlLayout.SKILL.radius;
