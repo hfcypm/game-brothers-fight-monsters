@@ -34,3 +34,7 @@ test('asset manager reports unavailable image factories safely', () => {
   assert.equal(manager.getState('hero'), 'unavailable');
   assert.equal(manager.get('hero'), null);
 });
+
+test('default asset manifest includes the animated gulu sprite sheet', () => {
+  assert.equal(GameAssets.DEFAULT_ASSETS.monsterGuluSheet, 'assets/art/monster-gulu-sheet.svg');
+});
