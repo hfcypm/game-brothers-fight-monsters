@@ -363,7 +363,7 @@
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
-    addFloat(210, 226, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.2);
+    addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
     addImpact(b.x, b.y, 24, 118, '#ff5a81', 0.72);
     addImpact(b.x, b.y, 12, 82, '#ffe66d', 0.55);
     G.shakeT = Math.max(G.shakeT, 0.18);
@@ -621,7 +621,7 @@
         mo.shieldHintT = Math.max(0, (mo.shieldHintT || 0) - dt);
         if (!mo.entered) {
           mo.y += mo.vy * dt;
-          if (mo.y >= 148) mo.entered = true;
+          if (mo.y >= 230) mo.entered = true;
         } else {
           var bossVariant = mo.variant || 0;
           mo.shielded = false;
@@ -636,35 +636,35 @@
                 mo.chargeDir = bike.x >= mo.x ? 1 : -1;
                 mo.chargeT = 0.52;
                 mo.attackT = 2.45;
-                addFloat(210, 220, '捣蛋王冲过来啦！快躲开！', '#ffe28a', 17, 0.9);
+                addFloat(210, 326, '捣蛋王冲过来啦！快躲开！', '#ffe28a', 17, 1.1);
               }
             }
-            mo.y = 148 + Math.sin(mo.t * 2.1) * 8;
+            mo.y = 230 + Math.sin(mo.t * 2.1) * 8;
           } else if (bossVariant === 1) {
             mo.x = 210 + Math.sin(mo.t * 2.15) * 128;
-            mo.y = 148 + Math.sin(mo.t * 3.2) * 25;
+            mo.y = 230 + Math.sin(mo.t * 3.2) * 25;
           } else if (bossVariant === 2) {
             mo.x = 210 + Math.sin(mo.t * 0.72) * 66;
-            mo.y = 148 + Math.sin(mo.t * 1.4) * 8;
+            mo.y = 230 + Math.sin(mo.t * 1.4) * 8;
             mo.shielded = (mo.t % 5.2) < 1.7;
           } else if (bossVariant === 3) {
             mo.x = 210 + Math.sin(mo.t * 1.15) * 112;
-            mo.y = 148 + Math.sin(mo.t * 2.0) * 12;
+            mo.y = 230 + Math.sin(mo.t * 2.0) * 12;
             mo.shielded = (mo.t % 5.6) < 2.2;
           } else if (bossVariant === 4) {
             mo.x = 210 + Math.sin(mo.t * 0.95) * 94;
-            mo.y = 148 + Math.sin(mo.t * 1.8) * 12;
+            mo.y = 230 + Math.sin(mo.t * 1.8) * 12;
           } else {
             var finalSpeed = mo.phase3 ? 2.65 : (mo.phase2 ? 1.75 : 0.95);
             mo.x = 210 + Math.sin(mo.t * finalSpeed) * (mo.phase3 ? 128 : 78);
-            mo.y = 148 + Math.sin(mo.t * (mo.phase3 ? 3.0 : 1.7)) * (mo.phase3 ? 22 : 9);
+            mo.y = 230 + Math.sin(mo.t * (mo.phase3 ? 3.0 : 1.7)) * (mo.phase3 ? 22 : 9);
           }
         }
         if (!mo.phase2 && GameRules.isBossEnraged(mo.hp, mo.maxHp)) {
           mo.phase2 = true;
           addImpact(mo.x, mo.y, 42, 132, '#ff5a81', 0.7);
           G.shakeT = 0.22;
-          addFloat(210, 218, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.5);
+          addFloat(210, 326, (ch().bossName || 'Boss') + '发怒啦！注意躲避！', '#ff6b81', 23, 1.7);
           sfx.power();
         }
         if ((mo.variant || 0) === 5 && !mo.phase3 && mo.hp <= mo.maxHp * 0.25) {
@@ -672,7 +672,7 @@
           addImpact(mo.x, mo.y, 54, 158, '#fff0a8', 0.82);
           burst(mo.x, mo.y, 34, '#ffd45d');
           G.shakeT = Math.max(G.shakeT, 0.28);
-          addFloat(210, 214, '熄灯大王最后狂暴！坚持住！', '#fff0a8', 22, 1.8);
+          addFloat(210, 326, '熄灯大王最后狂暴！坚持住！', '#fff0a8', 22, 2.0);
           sfx.power();
         }
         G.bossMinionT -= dt;
@@ -1629,7 +1629,7 @@
     text('🏠', bx + bw - 10, by + bh / 2, 16, '#fff', 'center');
     // Boss 战 HUD：固定在屏幕上方，血量即时下降、金色残影缓慢追赶。
     if (G.bossAlive && G.boss) {
-      var bossPanelX = 38, bossPanelY = 96, bossPanelW = 344, bossPanelH = 62;
+      var bossPanelX = 38, bossPanelY = 96, bossPanelW = 344, bossPanelH = 62; // Keep the top HUD clear; boss enters below it at y=230.
       var bossRatio = clamp(G.boss.hp / G.boss.maxHp, 0, 1);
       var bossTrail = clamp(Number.isFinite(G.bossHpTrail) ? G.bossHpTrail : bossRatio, bossRatio, 1);
       var barX = 92, barY = 132, barW = 270, barH = 13;
