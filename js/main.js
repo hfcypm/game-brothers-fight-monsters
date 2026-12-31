@@ -75,7 +75,9 @@
     ? require('./core/effects-system.js') : window.GameEffects;
   var ProjectileVisuals = (typeof module === 'object' && module.exports)
     ? require('./core/projectile-visual-system.js') : window.ProjectileVisuals;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals) throw new Error('Game modules failed to load');
+  var JourneySystem = (typeof module === 'object' && module.exports)
+    ? require('./core/journey-system.js') : window.JourneySystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -230,6 +232,7 @@
   var bike = { x: 210, y: 610, tx: 210, ty: 610, lean: 0, shotT: 0, pedal: 0 };
   var monsters = [], bullets = [], particles = [], pickups = [], manholes = [], floats = [];
   var impactEffects = [];
+  var journey = { active: false, elapsed: 0, from: 0, to: 1, final: false };
   var MAX_PARTICLES = 220;
   function addParticle(particle) {
     if (particles.length >= MAX_PARTICLES) particles.splice(0, particles.length - MAX_PARTICLES + 1);
@@ -278,6 +281,14 @@
     S.unlocked = Math.max(S.unlocked, Math.min(CHAPTERS.length, G.chapter + 2));
     S.wins++;
     recordScore(); persist();
+    journey = {
+      active: true,
+      elapsed: 0,
+      from: Math.min(G.chapter, CHAPTERS.length - 2),
+      to: Math.min(G.chapter + 1, CHAPTERS.length - 1),
+      final: G.chapter === CHAPTERS.length - 1
+    };
+    selectChapter = clamp(S.unlocked - 1, 0, CHAPTERS.length - 1);
     sfx.cheer(); sfx.bell();
     for (var i = 0; i < 46; i++) spawnConfetti();
   }
@@ -504,7 +515,10 @@
   function update(dt) {
     G.time += dt;
     if (G.state === ST_PLAY) updatePlay(dt);
-    else if (G.state === ST_WIN && Math.random() < dt * 6) spawnConfetti();
+    else if (G.state === ST_WIN) {
+      if (journey.active) journey.elapsed = Math.min(JourneySystem.DURATION, journey.elapsed + dt);
+      if (Math.random() < dt * 6) spawnConfetti();
+    }
 
     // 粒子与浮字在所有状态推进（菜单/结算也有动效）
     for (var i = particles.length - 1; i >= 0; i--) {
@@ -1748,6 +1762,62 @@
     if (!G.shareUsed) drawButton('shareHelp', 70, 466, 280, 54, '📣 叫兄弟来挑战', { color: '#37c978', dark: '#23965a', size: 20 });
     drawButton('homeBtn2', 70, 532 - (G.shareUsed ? 66 : 0), 280, 50, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 20 });
   }
+  function drawJourneyOverlay() {
+    drawAdventureMapOverlay();
+    // Map controls are decorative during this story sequence; only journey actions are interactive.
+    buttons = [];
+    var pose = JourneySystem.pose(journey.from, journey.to, journey.elapsed);
+    var lampCount = JourneySystem.litLampCount(journey.elapsed);
+    var lampPositions = [
+      { x: 180, y: 463 }, { x: 225, y: 443 }, { x: 192, y: 416 },
+      { x: 226, y: 392 }, { x: 202, y: 365 }, { x: 250, y: 338 }
+    ];
+    for (var lampIndex = 0; lampIndex < lampPositions.length; lampIndex++) {
+      var lamp = lampPositions[lampIndex];
+      var lit = lampIndex < lampCount;
+      ctx.save();
+      if (lit) {
+        var glow = ctx.createRadialGradient(lamp.x, lamp.y, 2, lamp.x, lamp.y, 22);
+        glow.addColorStop(0, 'rgba(255,239,145,0.95)');
+        glow.addColorStop(1, 'rgba(255,217,59,0)');
+        ctx.fillStyle = glow; circle(lamp.x, lamp.y, 22); ctx.fill();
+      }
+      ctx.strokeStyle = lit ? '#ffe28a' : '#7e789e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(lamp.x, lamp.y + 9); ctx.lineTo(lamp.x, lamp.y - 7); ctx.stroke();
+      ctx.fillStyle = lit ? '#fff1a1' : '#77718f'; circle(lamp.x, lamp.y - 9, 5); ctx.fill();
+      if (lit && Math.sin(G.time * 8 + lampIndex) > 0.15) drawStar(lamp.x + 10, lamp.y - 17, 4, G.time * 2, '#fff4a8');
+      ctx.restore();
+    }
+
+    // The brothers ride along a curved road between the two story landmarks.
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,232,133,0.8)'; ctx.shadowBlur = 16;
+    ctx.strokeStyle = 'rgba(255,241,177,0.92)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pose.x - 2, pose.y + 24);
+    ctx.quadraticCurveTo(210, 440, pose.x + 2, pose.y - 22);
+    ctx.stroke();
+    ctx.restore();
+    drawBike(pose.x, pose.y, 0.88);
+
+    var chapter = CHAPTERS[journey.to];
+    var headline = journey.final ? '终于到外婆家啦！' : '出发！骑向下一站！';
+    panel(38, 74, 344, 72);
+    textStroke(headline, 210, 99, 22, '#fff2a6', '#9a4e38', 4);
+    text(journey.final ? '外婆准备好了冰凉的大西瓜' : chapter.name + ' · ' + chapter.bossName等你挑战', 210, 126, 13, '#ffffff', 'center', true);
+
+    if (journey.elapsed >= JourneySystem.DURATION) {
+      if (journey.final) {
+        drawButton('journeyReplay', 66, 558, 288, 44, '🍉 再来一趟冒险', { color: '#37c978', dark: '#23965a', size: 19 });
+      } else {
+        drawButton('journeyContinue', 66, 558, 288, 44, '🚲 继续前往：' + chapter.name, { color: '#ff9a3d', dark: '#e0641e', size: 19 });
+      }
+      drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
+    } else {
+      text('路灯点亮中 ' + lampCount + ' / 6', 210, 574, 15, '#fff4bd', 'center', true);
+    }
+  }
+
   function drawWinOverlay() {
     drawPlaySceneOnly();
     panel(36, 170, 348, 410);
@@ -1810,7 +1880,10 @@
       if (G.state === ST_PLAY) drawParticles();
     }
     else if (G.state === ST_OVER) drawOverOverlay();
-    else if (G.state === ST_WIN) drawWinOverlay();
+    else if (G.state === ST_WIN) {
+      if (journey.active) drawJourneyOverlay();
+      else drawWinOverlay();
+    }
 
     if (G.state !== ST_PLAY && G.state !== ST_PAUSE) drawFloats();
     ctx.restore();
@@ -1910,7 +1983,19 @@
       return;
     }
     if (G.state === ST_WIN) {
-      if (id === 'next') startRun(G.chapter < CHAPTERS.length - 1 ? G.chapter + 1 : 0, G.mode);
+      if (id === 'journeyContinue' && journey.active && !journey.final) {
+        journey.active = false;
+        startRun(journey.to, G.mode);
+      }
+      else if (id === 'journeyReplay' && journey.active && journey.final) {
+        journey.active = false;
+        startRun(G.chapter, G.mode);
+      }
+      else if (id === 'journeyHome' && journey.active) {
+        journey.active = false;
+        setMenu();
+      }
+      else if (id === 'next' && !journey.active) startRun(G.chapter < CHAPTERS.length - 1 ? G.chapter + 1 : 0, G.mode);
       else if (id === 'again2') startRun(G.chapter, G.mode);
       else if (id === 'homeBtn3') setMenu();
       return;
