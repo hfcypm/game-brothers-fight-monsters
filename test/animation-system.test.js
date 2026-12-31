@@ -20,3 +20,15 @@ test('bike pose safely handles missing and invalid inputs', () => {
   assert.equal(pose.shotRecoil, 0);
   assert.equal(pose.damageFlash, false);
 });
+
+test('shooting pose pulls the slingshot back and fades its release sparkle', () => {
+  const pulled = Animation.bikePose(1, 2, 0.14, 0);
+  const released = Animation.bikePose(1, 2, 0.03, 0);
+  const idle = Animation.bikePose(1, 2, 0, 0);
+  assert.equal(pulled.slingPull, 6);
+  assert.equal(pulled.slingAimDip, 2);
+  assert.equal(pulled.shotSpark, 1);
+  assert.ok(released.slingPull < pulled.slingPull);
+  assert.equal(idle.slingPull, 0);
+  assert.equal(idle.shotSpark, 0);
+});
