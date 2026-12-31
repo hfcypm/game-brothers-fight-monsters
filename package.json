@@ -4,7 +4,7 @@
   "private": true,
   "description": "小兄弟骑车打怪 - WeChat Mini Game and browser preview",
   "scripts": {
-    "check": "node --check game.js && node --check js/main.js && node --check js/platform/storage.js && node --check js/platform/assets.js && node --check js/core/game-rules.js && node --check js/core/game-session.js && node --check js/core/spawn-system.js && node --check js/core/combat-system.js && node --check js/core/collision-system.js && node --check js/core/input-manager.js && node --check js/core/animation-system.js && node --check js/core/monster-animation-system.js && node --check js/core/game-loop.js && node --check js/core/effects-system.js && node --check js/core/projectile-visual-system.js && node --check js/config/game-config.js && node --check js/config/control-layout.js",
+    "check": "node --check game.js && node --check js/main.js && node --check js/platform/storage.js && node --check js/platform/assets.js && node --check js/core/game-rules.js && node --check js/core/game-session.js && node --check js/core/spawn-system.js && node --check js/core/combat-system.js && node --check js/core/collision-system.js && node --check js/core/input-manager.js && node --check js/core/animation-system.js && node --check js/core/monster-animation-system.js && node --check js/core/game-loop.js && node --check js/core/effects-system.js && node --check js/core/projectile-visual-system.js && node --check js/core/journey-system.js && node --check js/config/game-config.js && node --check js/config/control-layout.js",
     "test": "node --test test/*.test.js",
     "verify": "npm run check && npm test"
   },
