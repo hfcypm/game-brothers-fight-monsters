@@ -193,6 +193,7 @@
 
   /* ================= 6. 流程控制 ================= */
   function setMenu() {
+    input.releaseBikePointer();
     G = GameSession.toMenu(G);
     selectChapter = clamp(S.unlocked - 1, 0, 2);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
@@ -1246,7 +1247,7 @@
       return;
     }
     if (G.state === ST_PLAY) {
-      if (id === 'pause') { G = GameSession.pause(G); return; }
+      if (id === 'pause') { G = GameSession.pause(G); input.releaseBikePointer(); return; }
       if (id === 'skill') { useSkill(); return; }
       return;
     }
@@ -1295,6 +1296,7 @@
     }
   }
   function onMove(clientX, clientY, id) {
+    if (G.state !== ST_PLAY) return;
     var p = toDesign(clientX, clientY);
     var target = input.moveBikeDrag(id, p);
     if (!target) return;
@@ -1330,13 +1332,14 @@
       var k = input.keyDown(e.key);
       if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
       if (k === 'p' || k === 'escape') {
-        if (G.state === ST_PLAY) G = GameSession.pause(G);
+        if (G.state === ST_PLAY) { G = GameSession.pause(G); input.releaseBikePointer(); }
         else if (G.state === ST_PAUSE) G = GameSession.resume(G);
       }
     });
     window.addEventListener('keyup', function (e) {
       input.keyUp(e.key);
     });
+    window.addEventListener('blur', function () { input.clearKeys(); input.releaseBikePointer(); });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { G = GameSession.pause(G); input.clearKeys(); input.releaseBikePointer(); }
     });
