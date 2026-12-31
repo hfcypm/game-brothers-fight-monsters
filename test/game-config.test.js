@@ -14,3 +14,10 @@ test('configuration collections are immutable', function () {
   assert.equal(Object.isFrozen(config.CHAPTERS[0]), true);
   assert.equal(Object.isFrozen(config.BIKE_COLORS), true);
 });
+
+test('chapter lookup safely falls back when the selected index is missing or invalid', function () {
+  assert.equal(config.getChapter(undefined), config.CHAPTERS[0]);
+  assert.equal(config.getChapter(-1), config.CHAPTERS[0]);
+  assert.equal(config.getChapter(99), config.CHAPTERS[0]);
+  assert.equal(config.getChapter(2), config.CHAPTERS[2]);
+});

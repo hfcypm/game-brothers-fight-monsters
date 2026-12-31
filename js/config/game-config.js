@@ -20,7 +20,11 @@
   ];
   var praise = ['啪——中了！', '好准！', '小霖真厉害！', '灯亮啦！', '哥俩配合得真好！'];
   var bikeColors = ['#ff5a4e', '#3aa0ff', '#37c978', '#ffb020'];
+  function getChapter(index) {
+    return chapters[index] || chapters[0];
+  }
   return {
+    getChapter: getChapter,
     CHAPTERS: Object.freeze(chapters.map(function (item) { return Object.freeze(item); })),
     FAIL_TITLES: Object.freeze(failTitles),
     SHARE_TITLES: Object.freeze(shareTitles),
