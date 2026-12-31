@@ -175,7 +175,7 @@
     chapter: 0, mode: 'single',            // single | dual（双人同屏）
     progress: 0.35, runT: 0, hearts: 3, score: 0, bestCombo: 0,
     combo: 0, comboT: 0, energy: 0, lights: 0,
-    spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shakeT: 0, flashT: 0,
+    spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shieldT: 0, shakeT: 0, flashT: 0,
     bossSpawned: false, bossAlive: false, bossMinionT: 0, boss: null,
     shareUsed: false, failTitle: FAIL_TITLES[0], endStars: 0,
     overlay: null,                          // help | board
@@ -194,7 +194,7 @@
 
   /* ================= 6. 流程控制 ================= */
   function setMenu() {
-    G.state = ST_MENU; G.overlay = null;
+    G.state = ST_MENU; G.overlay = null; G.shieldT = 0;
     selectChapter = clamp(S.unlocked - 1, 0, 2);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     G.boss = null; G.bossAlive = false;
@@ -207,7 +207,7 @@
     G.state = ST_PLAY; G.overlay = null;
     G.progress = 0; G.runT = 0; G.hearts = 3; G.score = 0;
     G.combo = 0; G.comboT = 0; G.bestCombo = 0; G.energy = 0; G.lights = 0;
-    G.spawnT = 0.6; G.shootCd = 0; G.rapidT = 0; G.invT = 0; G.shakeT = 0; G.flashT = 0;
+    G.spawnT = 0.6; G.shootCd = 0; G.rapidT = 0; G.invT = 0; G.shieldT = 0; G.shakeT = 0; G.flashT = 0;
     G.bossSpawned = false; G.bossAlive = false; G.boss = null; G.bossMinionT = 3;
     G.shareUsed = false; G.hintT = 6;
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
@@ -302,8 +302,8 @@
   }
   function spawnBoss() {
     var b = {
-      type: 'boss', hp: 14, maxHp: 14,
-      x: 210, y: -70, r: 58, vy: 55, seed: 7, t: 0, flash: 0, wob: 0, entered: false
+      type: 'boss', hp: 18, maxHp: 18,
+      x: 210, y: -70, r: 58, vy: 55, seed: 7, t: 0, flash: 0, wob: 0, entered: false, phase2: false
     };
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     addFloat(210, 210, '熄灯大王来啦！使劲点它！', '#ff9f43', 24, 2.0);
@@ -311,7 +311,7 @@
   }
   function spawnPickup() {
     var roll = Math.random();
-    var kind = roll < 0.42 ? 'star' : (roll < 0.74 ? 'melon' : 'latiao');
+    var kind = roll < 0.36 ? 'star' : (roll < 0.63 ? 'melon' : (roll < 0.82 ? 'latiao' : 'shield'));
     pickups.push({ kind: kind, x: rand(85, 335), y: -34, r: 21, vy: 148, t: 0, seed: rand(0, 6.28) });
   }
   function spawnManhole() {
@@ -354,7 +354,10 @@
     drawStarBurst(m.x, m.y);
     sfx.pop();
     if (G.combo > 0 && G.combo % 8 === 0) {
-      addFloat(210, 250, '连中 ' + G.combo + ' 下！' + PRAISE[irand(0, PRAISE.length - 1)], '#ffd93b', 24, 1.4);
+      var comboBonus = GameRules.comboBonus(G.combo);
+      G.score += comboBonus;
+      G.energy = clamp(G.energy + 8, 0, 100);
+      addFloat(210, 250, '连中 ' + G.combo + ' 下！奖励 +' + comboBonus, '#ffd93b', 24, 1.4);
       sfx.power();
     } else if (Math.random() < 0.22) {
       addFloat(m.x, m.y - 34, PRAISE[irand(0, PRAISE.length - 1)], '#ffffff', 16, 0.9);
@@ -377,7 +380,14 @@
     else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
   }
   function hurt(reason) {
-    if (G.invT > 0 || G.state !== ST_PLAY) return;
+    if (G.state !== ST_PLAY || G.invT > 0) return;
+    if (G.shieldT > 0) {
+      G.shieldT = 0; G.invT = 0.9; G.shakeT = 0.18;
+      addFloat(bike.x, bike.y - 86, '护盾挡住啦！', '#8be9ff', 20, 1.1);
+      burst(bike.x, bike.y - 12, 16, '#8be9ff');
+      sfx.power();
+      return;
+    }
     G.hearts--; G.invT = 1.6; G.shakeT = 0.35; G.flashT = 0.25; G.combo = 0;
     sfx.hurt();
     burst(bike.x, bike.y - 10, 12, '#ff8fa3');
@@ -414,6 +424,7 @@
     G.hintT = Math.max(0, G.hintT - dt);
     G.shootCd = Math.max(0, G.shootCd - dt);
     G.rapidT = Math.max(0, G.rapidT - dt);
+    G.shieldT = Math.max(0, G.shieldT - dt);
     G.invT = Math.max(0, G.invT - dt);
     G.comboT -= dt;
     if (G.comboT <= 0) G.combo = 0;
@@ -471,8 +482,17 @@
       if (mo.type === 'boss') {
         if (!mo.entered) { mo.y += mo.vy * dt; if (mo.y >= 148) mo.entered = true; }
         else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
+        if (!mo.phase2 && GameRules.isBossEnraged(mo.hp, mo.maxHp)) {
+          mo.phase2 = true;
+          G.shakeT = 0.22;
+          addFloat(210, 218, '熄灯大王发怒啦！', '#ff6b81', 24, 1.5);
+          sfx.power();
+        }
         G.bossMinionT -= dt;
-        if (mo.entered && G.bossMinionT <= 0) { spawnMonster(); G.bossMinionT = rand(3.2, 4.2); }
+        if (mo.entered && G.bossMinionT <= 0) {
+          spawnMonster();
+          G.bossMinionT = mo.phase2 ? rand(1.9, 2.6) : rand(3.2, 4.2);
+        }
       } else {
         mo.y += mo.vy * dt;
         mo.x += Math.sin(mo.t * 2.2 + mo.wob) * (mo.type === 'mosquito' ? 95 : 36) * dt;
@@ -515,6 +535,8 @@
       burst(x, y, 12, '#ff8fa3');
     } else if (kind === 'latiao') {
       G.rapidT = 5; addFloat(x, y - 26, '辣条暴走！点得更快！', '#ff9f43', 20, 1.3); burst(x, y, 12, '#ff9f43');
+    } else if (kind === 'shield') {
+      G.shieldT = 8; addFloat(x, y - 26, '护盾启动！抵挡一次碰撞！', '#8be9ff', 19, 1.3); burst(x, y, 14, '#8be9ff');
     }
   }
 
@@ -604,6 +626,14 @@
     if (flashing) ctx.globalAlpha = 0.45;
     var bodyCol = BIKE_COLORS[S.bikeColor];
 
+    // 护盾环绕小车，持续时间内提供一次碰撞保护
+    if (G.shieldT > 0) {
+      ctx.save(); ctx.globalAlpha = 0.62 + Math.sin(G.time * 9) * 0.16;
+      ctx.strokeStyle = '#70e6ff'; ctx.lineWidth = 4;
+      ctx.shadowColor = '#55dfff'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(0, -6, 48, 70, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     // 地面影子
     ctx.fillStyle = 'rgba(0,0,0,0.30)';
     ellipse(0, 46, 42, 10); ctx.fill();
@@ -782,6 +812,11 @@
     var g = ctx.createRadialGradient(-14, -20, 8, 0, 0, 60);
     g.addColorStop(0, '#5b529e'); g.addColorStop(1, '#342e66');
     ctx.fillStyle = g; circle(0, -8, 50); ctx.fill();
+    // 二阶段发怒光环：Boss 半血后更危险，也更容易被玩家识别
+    if (m.phase2) {
+      ctx.strokeStyle = 'rgba(255,91,129,0.9)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -8, 61 + Math.sin(m.t * 8) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
     // 玻璃高光
     ctx.fillStyle = 'rgba(255,255,255,0.16)'; circle(-20, -28, 15); ctx.fill();
     // 钨丝（熄灯时忽明忽暗）
@@ -841,7 +876,7 @@
       circle(-6, 4, 2); ctx.fill(); circle(1, 7, 2); ctx.fill(); circle(7, 3, 2); ctx.fill();
       ctx.strokeStyle = '#2e9e5b'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-6, -21); ctx.quadraticCurveTo(-12, -28, -18, -26); ctx.stroke(); // 瓜藤
-    } else { // latiao 辣条
+    } else if (pk.kind === 'latiao') { // latiao 辣条
       ctx.fillStyle = '#e63946'; rr(-13, -19, 26, 38, 6); ctx.fill();
       ctx.fillStyle = '#ffb020'; ctx.fillRect(-13, -8, 26, 12);
       ctx.fillStyle = '#fff'; rr(-9, -17, 18, 22, 4); ctx.fill();
@@ -850,6 +885,14 @@
       // 火焰小标
       ctx.fillStyle = '#ff9f43';
       ctx.beginPath(); ctx.moveTo(10, -22); ctx.quadraticCurveTo(17, -14, 12, -10); ctx.quadraticCurveTo(8, -14, 10, -22); ctx.fill();
+    } else {
+      // 护盾：蓝色盾牌，拾取后可抵挡一次碰撞
+      ctx.fillStyle = 'rgba(84,220,255,0.24)'; circle(0, 0, 24); ctx.fill();
+      ctx.fillStyle = '#55dfff'; ctx.strokeStyle = '#e7fbff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(17, -13); ctx.lineTo(14, 7);
+      ctx.quadraticCurveTo(8, 18, 0, 22); ctx.quadraticCurveTo(-8, 18, -14, 7);
+      ctx.lineTo(-17, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+      text('✓', 0, 0, 18, '#174a68', 'center', true);
     }
     ctx.restore();
   }
@@ -904,14 +947,26 @@
     chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
     chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
 
+    // 任务舞台：给兄弟小车加聚光与任务卡，打开游戏就能看懂目标
+    ctx.save();
+    var spotlight = ctx.createRadialGradient(210, 318, 24, 210, 318, 168);
+    spotlight.addColorStop(0, 'rgba(255,217,59,0.25)');
+    spotlight.addColorStop(1, 'rgba(255,217,59,0)');
+    ctx.fillStyle = spotlight; circle(210, 318, 168); ctx.fill();
+    ctx.fillStyle = 'rgba(17,20,62,0.42)'; rr(34, 204, 352, 205, 28); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,217,59,0.55)'; ctx.lineWidth = 2; rr(34, 204, 352, 205, 28); ctx.stroke();
+    ctx.restore();
+    text('今晚的任务', 210, 224, 15, '#ffd93b', 'center', true);
+    text('点亮街灯 · 打败熄灯大王', 210, 246, 19, '#ffffff', 'center', true);
     // 兄弟小车亮相
-    drawBike(210, 318 + Math.sin(G.time * 2) * 3, 1.22);
+    drawBike(210, 326 + Math.sin(G.time * 2) * 3, 1.18);
     // 对话气泡
-    miniBubble(88, 258, '哥：坐稳了！');
-    miniBubble(332, 258, '弟：点怪怪！');
+    miniBubble(88, 282, '哥：我来驾驶！');
+    miniBubble(332, 282, '弟：我来瞄准！');
+    chip(210 - 112, 392, 224, 28, '🛡️ 新增护盾 · 连击奖励 · Boss 二阶段', 'rgba(35,145,190,0.92)');
 
-    drawButton('play1', 90, 442, 240, 58, '🚲 开始打怪（一个人）', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
-    drawButton('play2', 90, 514, 240, 58, '👥 叫上兄弟（两个人）', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
+    drawButton('play1', 90, 442, 240, 58, '🚲 单人出发 · 自己挑战', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
+    drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
     // 章节选择
     text('选一章出发', 210, 602, 17, '#ffffff', 'center', true);
@@ -961,13 +1016,14 @@
     text('怎么玩？30 秒学会', 210, 182, 26, '#e0641e', 'center', true);
     var rows = [
       ['🖐️', '拖着小车走', '躲开怪怪和井盖怪'],
-      ['🎯', '点怪怪打它', '点得越准，灯亮得越快'],
+      ['🎯', '点怪怪打它', '连中 8 次可获得额外奖励'],
       ['💡', '捡光和西瓜', '西瓜能补回一颗爱心'],
       ['🌶️', '吃到辣条', '5 秒内点得飞快！'],
+      ['🛡️', '捡到护盾', '8 秒内可抵挡一次碰撞'],
       ['❤️', '爱心满了点大招', '全屏怪怪一起晕乎乎']
     ];
     for (var i = 0; i < rows.length; i++) {
-      var y = 226 + i * 46;
+      var y = 216 + i * 42;
       text(rows[i][0], 76, y, 24, '#fff', 'center');
       text(rows[i][1], 104, y - 9, 17, '#2b2b3a', 'left', true);
       text(rows[i][2], 104, y + 12, 14, '#8a7f72', 'left', false);
@@ -1066,6 +1122,7 @@
     chip(DESIGN_W - 142, 104, 116, 30, '⭐ ' + G.score + (G.combo > 1 ? '  🔥×' + G.combo : ''), 'rgba(20,16,52,0.6)');
     chip(26, 104, 96, 30, '💡 ' + G.lights, 'rgba(20,16,52,0.6)');
     if (G.rapidT > 0) chip(146, 104, 128, 30, '🌶️ 辣条暴走 ' + Math.ceil(G.rapidT) + 's', 'rgba(230,57,70,0.9)');
+    if (G.shieldT > 0) chip(146, 140, 128, 28, '🛡️ 护盾 ' + Math.ceil(G.shieldT) + 's', 'rgba(35,145,190,0.92)');
 
     // Boss 血条
     if (G.bossAlive && G.boss) {
