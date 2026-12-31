@@ -24,3 +24,10 @@ test('journey lamp count lights progressively and never exceeds six', function (
 test('journey geometry safely clamps chapter indices', function () {
   assert.deepEqual(journey.pose(-5, 99, journey.DURATION), { x: 309, y: 274, progress: 1 });
 });
+
+test('chapter transition can be skipped until its animation completes', function () {
+  assert.equal(journey.canSkip(0), true);
+  assert.equal(journey.canSkip(journey.DURATION / 2), true);
+  assert.equal(journey.canSkip(journey.DURATION), false);
+  assert.equal(journey.canSkip(journey.DURATION + 1), false);
+});
