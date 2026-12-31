@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79a8ff"/>
+      <stop offset="1" stop-color="#4267bd"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffef0"/>
+      <stop offset="1" stop-color="#e7efff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="120" cy="211" rx="74" ry="13" fill="#18284b" opacity=".18"/>
+  <path d="M54 54Q54 39 69 39H171Q186 39 186 54V184Q186 198 171 198H69Q54 198 54 184Z" fill="url(#cover)" stroke="#263e78" stroke-width="9"/>
+  <path d="M72 57Q72 49 81 49H159Q168 49 168 58V177Q168 184 159 184H81Q72 184 72 177Z" fill="url(#paper)" stroke="#d7e2ff" stroke-width="3"/>
+  <path d="M120 51V183" stroke="#b5c8ee" stroke-width="4"/>
+  <path d="M86 103H109M86 119H108M86 135H109M132 103H154M132 119H154M132 135H154" stroke="#8da8d8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M85 74Q95 62 106 74M134 74Q145 62 155 74" fill="none" stroke="#3f5689" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="99" cy="91" rx="10" ry="13" fill="#fff"/>
+  <ellipse cx="141" cy="91" rx="10" ry="13" fill="#fff"/>
+  <circle cx="102" cy="94" r="5" fill="#273451"/>
+  <circle cx="144" cy="94" r="5" fill="#273451"/>
+  <circle cx="104" cy="91" r="2" fill="#fff"/>
+  <circle cx="146" cy="91" r="2" fill="#fff"/>
+  <path d="M109 154Q120 164 131 154" fill="none" stroke="#354b7b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M45 90L30 78L35 111L51 118M195 90L210 78L205 111L189 118" fill="#ffcf65" stroke="#bd7a35" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M176 151L205 65" stroke="#d98b2e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M205 65L213 45L219 72Z" fill="#f5d4a5" stroke="#b77a4b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M170 162L184 170" stroke="#e8f1ff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120 18L126 31L140 33L130 43L132 57L120 50L108 57L110 43L100 33L114 31Z" fill="#ffd94f" stroke="#d69b2f" stroke-width="3" stroke-linejoin="round"/>
+</svg>
