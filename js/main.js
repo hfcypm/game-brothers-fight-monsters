@@ -1497,7 +1497,7 @@
       text(status.unlocked ? stop.icon : '🔒', 0, 1, status.unlocked ? 21 : 17, '#ffffff', 'center', true);
       ctx.restore();
 
-      // A compact name ribbon is easier for children to scan than six large cards.
+      // A compact name ribbon keeps all eight adventure stops easy for children to scan.
       var labelWidth = index === 2 || index === 3 || index === 4 || index === 5 || index === 6 ? 94 : 78;
       ctx.fillStyle = status.completed ? 'rgba(35,130,102,0.94)' : (status.unlocked ? 'rgba(47,58,91,0.88)' : 'rgba(75,72,103,0.78)');
       rr(stop.x - labelWidth / 2, stop.y + 25, labelWidth, 20, 9); ctx.fill();
@@ -1873,7 +1873,7 @@
       }
       drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
     } else {
-      text('路灯点亮中 ' + lampCount + ' / 6', 210, 574, 15, '#fff4bd', 'center', true);
+      text('路灯点亮中 ' + lampCount + ' / 8', 210, 574, 15, '#fff4bd', 'center', true);
     }
   }
 
