@@ -25,3 +25,15 @@ test('numeric clamp handles invalid input and bounds', function () {
   assert.equal(rules.clampNumber('2', 1, 3), 2);
   assert.equal(rules.clampNumber('bad', 1, 3), 1);
 });
+
+test('every eighth consecutive hit grants a fixed combo bonus', function () {
+  assert.equal(rules.comboBonus(7), 0);
+  assert.equal(rules.comboBonus(8), 40);
+  assert.equal(rules.comboBonus(16), 40);
+});
+
+test('boss enters its enraged phase at half health', function () {
+  assert.equal(rules.isBossEnraged(10, 18), false);
+  assert.equal(rules.isBossEnraged(9, 18), true);
+  assert.equal(rules.isBossEnraged(0, 0), false);
+});
