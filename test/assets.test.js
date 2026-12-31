@@ -38,3 +38,7 @@ test('asset manager reports unavailable image factories safely', () => {
 test('default asset manifest includes the animated gulu sprite sheet', () => {
   assert.equal(GameAssets.DEFAULT_ASSETS.monsterGuluSheet, 'assets/art/monster-gulu-sheet.svg');
 });
+
+test('default asset manifest includes the dedicated homework monster artwork', () => {
+  assert.equal(GameAssets.DEFAULT_ASSETS.monsterHomework, 'assets/art/monster-homework.svg');
+});
