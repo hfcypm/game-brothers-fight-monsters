@@ -179,6 +179,18 @@
     try { ctx.drawImage(image, x, y, w, h); return true; }
     catch (e) { return false; }
   }
+  function drawLoadedSprite(name, frame, frameCount, x, y, w, h) {
+    if (!assetManager) return false;
+    var image = assetManager.get(name);
+    if (!image || !image.width || !image.height) return false;
+    var count = Math.max(1, Math.floor(frameCount || 1));
+    var frameWidth = image.width / count;
+    var index = ((Math.floor(frame || 0) % count) + count) % count;
+    try {
+      ctx.drawImage(image, index * frameWidth, 0, frameWidth, image.height, x, y, w, h);
+      return true;
+    } catch (e) { return false; }
+  }
   var CHAPTERS = GameConfig.CHAPTERS;
   var FAIL_TITLES = GameConfig.FAIL_TITLES;
   var SHARE_TITLES = GameConfig.SHARE_TITLES;
@@ -720,8 +732,10 @@
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
     ctx.scale(squash, pose.bodyScaleY);
 
-    if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
-      // Original vector renderer remains the fallback when an image cannot load.
+    if (m.type === 'gulu' && drawLoadedSprite('monsterGuluSheet', pose.spriteFrame, 4, -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
+      // Animated SVG sprite sheet is the primary art; keep static and Canvas fallbacks.
+    } else if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
+      // Static vector fallback for platforms that cannot decode the sprite sheet.
     } else if (m.type === 'gulu') drawGulu(m);
     else if (m.type === 'mosquito') drawMosquito(m, pose);
     else if (m.type === 'homework') drawHomework(m);
