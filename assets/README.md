@@ -7,7 +7,8 @@
 
 ## 资源清单
 - `hero-bike.svg`：菜单主视觉，透明背景。
-- `monster-gulu.svg`：咕噜怪独立角色图。
+- `monster-gulu.svg`：咕噜怪静态角色图，作为兼容回退。
+- `monster-gulu-sheet.svg`：咕噜怪 4 帧横向 SVG Sprite Sheet（待微信真机验证）。
 - `monster-boss.svg`：熄灯大王独立角色图。
 
 ## 接入原则
@@ -16,3 +17,4 @@
 - 资源只负责视觉；碰撞半径、实体坐标、得分、掉落、输入和关卡规则仍由现有逻辑负责。
 - 角色图应保留透明背景，画布边缘留白，主体视觉中心与碰撞中心分离校准。
 - 新资源优先使用 SVG 源稿；在微信开发者工具验证 SVG 解码后，再决定是否批量转成 PNG/WebP。
+- Sprite Sheet 使用横向等宽帧；帧索引由确定性动画 pose 提供，绘制失败时回退静态 SVG，再回退 Canvas。
