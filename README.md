@@ -33,10 +33,11 @@ python3 -m http.server 8080
 ├── project.config.json # 开发者工具配置
 ├── js/
 │   ├── main.js         # 当前游戏编排与 Canvas 场景（持续拆分中）
-│   ├── core/\n│   │   ├── mecha-dino-system.js # Boss 战机甲霸王龙嘴部发射点与动画姿态\n│   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则\n│   ├── config/
-│   │   └── game-config.js # 章节、文案与颜色等只读配置
 │   ├── core/
+│   │   ├── mecha-dino-system.js # Boss 战机甲霸王龙嘴部发射点与动画姿态
 │   │   └── game-rules.js # 无平台依赖的星级、排行等纯规则
+│   ├── config/
+│   │   └── game-config.js # 章节、文案与颜色等只读配置
 │   └── platform/
 │       └── storage.js  # 微信 / 浏览器统一存档适配
 ├── test/               # Node.js 内置单元测试
