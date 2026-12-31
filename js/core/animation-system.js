@@ -1,0 +1,31 @@
+/* Deterministic presentation-only poses for the brothers' bicycle. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GameAnimation = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function bikePose(time, pedalPhase, shotTime, invincibleTime) {
+    var t = Number.isFinite(time) ? time : 0;
+    var pedal = Number.isFinite(pedalPhase) ? pedalPhase : 0;
+    var shot = Number.isFinite(shotTime) ? shotTime : 0;
+    var invincible = Number.isFinite(invincibleTime) ? invincibleTime : 0;
+    var recoil = clamp(shot / 0.14, 0, 1);
+    return {
+      wheelRotation: pedal * 1.4,
+      pedalLeft: Math.sin(pedal),
+      pedalRight: Math.sin(pedal + Math.PI),
+      riderBob: Math.sin(t * 10) * 1.35,
+      scarfWave: Math.sin(t * 10) * 4,
+      blink: Math.sin(t * 0.9) > 0.97,
+      shotRecoil: recoil,
+      damageFlash: invincible > 0 && Math.floor(t * 12) % 2 === 0
+    };
+  }
+
+  return { bikePose: bikePose };
+});
