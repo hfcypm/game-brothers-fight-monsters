@@ -54,7 +54,9 @@
     ? require('./core/game-rules.js') : window.GameRules;
   var GameSession = (typeof module === 'object' && module.exports)
     ? require('./core/game-session.js') : window.GameSession;
-  if (!GameStorage || !GameRules || !GameSession) throw new Error('Game modules failed to load');
+  var SpawnSystem = (typeof module === 'object' && module.exports)
+    ? require('./core/spawn-system.js') : window.SpawnSystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -270,31 +272,19 @@
     });
   }
   function spawnMonster() {
-    // GameRules decides the monster archetype and balance; this layer supplies runtime randomness and position.
-    var profile = GameRules.monsterProfile(G.chapter, G.runT, Math.random());
-    monsters.push({
-      type: profile.type, hp: profile.hp, maxHp: profile.hp,
-      x: rand(85, 335), y: -46,
-      r: profile.radius,
-      vy: rand(105, 145) * ch().speed * profile.speedMultiplier,
-      seed: rand(0, 100), t: 0, flash: 0, wob: rand(0, 6.28)
-    });
+    monsters.push(SpawnSystem.createMonster(G.chapter, G.runT, ch().speed, Math.random));
   }
   function spawnBoss() {
-    var b = {
-      type: 'boss', hp: 18, maxHp: 18,
-      x: 210, y: -70, r: 58, vy: 55, seed: 7, t: 0, flash: 0, wob: 0, entered: false, phase2: false
-    };
+    var b = SpawnSystem.createBoss();
     monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     addFloat(210, 210, '熄灯大王来啦！使劲点它！', '#ff9f43', 24, 2.0);
     tone(140, 0.5, 'sawtooth', 0.10, 60);
   }
   function spawnPickup() {
-    var kind = GameRules.pickupKind(Math.random());
-    pickups.push({ kind: kind, x: rand(85, 335), y: -34, r: 21, vy: 148, t: 0, seed: rand(0, 6.28) });
+    pickups.push(SpawnSystem.createPickup(Math.random));
   }
   function spawnManhole() {
-    manholes.push({ x: rand(90, 330), y: -36, r: 27, vy: 148, t: 0 });
+    manholes.push(SpawnSystem.createManhole(Math.random));
   }
 
   function shootAt(tx, ty) {
