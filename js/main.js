@@ -1998,7 +1998,6 @@
         drawButton('journeyContinue', 66, 558, 288, 44, '🚲 继续前往：' + chapter.name, { color: '#ff9a3d', dark: '#e0641e', size: 19 });
       }
       drawButton('journeyHome', 120, 610, 180, 34, '回到主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 16 });
-    } else {
     }
   }
 
