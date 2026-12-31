@@ -36,3 +36,14 @@ test('gulu switches to the startled frame when hit and returns to idle afterward
   assert.equal(Animation.monsterPose(0.5, 0, 'gulu', false, 0).spriteFrame, 0);
   for (const frame of [0, 1, 2, 3]) assert.ok(frame >= 0 && frame < 4);
 });
+
+test('hit reaction adds a bounded squash and recoil that fades out', () => {
+  const hit = Animation.monsterPose(0.8, 0.3, 'boss', false, 0.42);
+  const calm = Animation.monsterPose(0.8, 0.3, 'boss', false, 0);
+  assert.ok(hit.bodyScaleX > calm.bodyScaleX);
+  assert.ok(hit.bodyScaleY < calm.bodyScaleY);
+  assert.ok(Math.abs(hit.hitTilt) <= 0.12);
+  assert.ok(hit.hitBob >= -3 && hit.hitBob <= 0);
+  assert.ok(Math.abs(calm.hitTilt) < Number.EPSILON);
+  assert.ok(Math.abs(calm.hitBob) < Number.EPSILON);
+});

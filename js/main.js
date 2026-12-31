@@ -388,13 +388,38 @@
       addParticle({ x: x + rand(-16, 16), y: y + rand(-12, 12), vx: rand(-50, 50), vy: rand(-90, -20), r: rand(5, 8), t: 0, life: rand(0.4, 0.7), color: '#ffd93b', star: true, rot: rand(0, 6.28) });
     }
   }
+  function drawHitSpark(x, y, boss) {
+    var count = boss ? 5 : 3;
+    for (var i = 0; i < count; i++) {
+      var angle = (Math.PI * 2 * i / count) + rand(-0.18, 0.18);
+      var speed = boss ? rand(65, 125) : rand(48, 92);
+      addParticle({
+        x: x + Math.cos(angle) * 5, y: y + Math.sin(angle) * 5,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 18,
+        r: rand(3.5, boss ? 7 : 5.5), t: 0, life: rand(0.22, 0.38),
+        color: i % 2 ? '#fff7c2' : '#ffd93b', star: true, rot: angle
+      });
+    }
+  }
   function damageMonster(m, dmg) {
     var result = CombatSystem.resolveDamage(m, dmg);
+    var boss = m.type === 'boss';
     m.hp = result.hp; m.flash = result.flash;
-    m.reactionT = result.killed ? 0 : 0.32;
-    addImpact(m.x, m.y, Math.max(5, m.r * 0.35), Math.max(18, m.r * 1.55), result.killed ? '#fff0a8' : '#ffffff', result.killed ? 0.34 : 0.22);
+    m.reactionT = result.killed ? 0 : (boss ? 0.42 : 0.32);
+    addImpact(
+      m.x, m.y,
+      Math.max(5, m.r * 0.35),
+      Math.max(18, m.r * (boss ? 1.9 : 1.55)),
+      result.killed ? '#fff0a8' : (boss ? '#ffd1e1' : '#ffffff'),
+      result.killed ? 0.34 : (boss ? 0.30 : 0.22)
+    );
     if (result.killed) killMonster(m, false);
-    else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
+    else {
+      drawHitSpark(m.x, m.y, boss);
+      if (boss) G.shakeT = Math.max(G.shakeT, 0.08);
+      burst(m.x, m.y, boss ? 7 : 5, '#ffffff');
+      tone(boss ? 360 : 300, 0.08, 'sine', 0.12, boss ? 620 : 500);
+    }
   }
   function hurt(reason) {
     if (G.state !== ST_PLAY || G.invT > 0) return;
@@ -811,7 +836,7 @@
     ctx.scale(squash, 2 - squash > 1.12 ? 1.12 : 2 - squash);
     // 影子
     ctx.restore();
-    ctx.save(); ctx.translate(m.x, m.y + pose.bob);
+    ctx.save(); ctx.translate(m.x, m.y + pose.bob + pose.hitBob); ctx.rotate(pose.hitTilt);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
     ctx.scale(squash, pose.bodyScaleY);
 
