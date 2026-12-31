@@ -9,17 +9,20 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  function bikePose(time, pedalPhase, shotTime, invincibleTime) {
+  function bikePose(time, pedalPhase, shotTime, invincibleTime, steeringLean) {
     var t = Number.isFinite(time) ? time : 0;
     var pedal = Number.isFinite(pedalPhase) ? pedalPhase : 0;
     var shot = Number.isFinite(shotTime) ? shotTime : 0;
     var invincible = Number.isFinite(invincibleTime) ? invincibleTime : 0;
+    var lean = Number.isFinite(steeringLean) ? clamp(steeringLean, -0.28, 0.28) : 0;
     var recoil = clamp(shot / 0.14, 0, 1);
     return {
       wheelRotation: pedal * 1.4,
       pedalLeft: Math.sin(pedal),
       pedalRight: Math.sin(pedal + Math.PI),
       riderBob: Math.sin(t * 10) * 1.35,
+      riderTilt: -lean * 0.28,
+      scarfTrail: lean * 9,
       scarfWave: Math.sin(t * 10) * 4,
       blink: Math.sin(t * 0.9) > 0.97,
       shotRecoil: recoil,
