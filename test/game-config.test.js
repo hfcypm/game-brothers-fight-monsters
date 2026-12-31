@@ -8,7 +8,7 @@ test('game configuration contains six ordered chapters with a gradual difficulty
   assert.equal(config.CHAPTERS.length, 6);
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.duration; }), [46, 50, 54, 58, 62, 68]);
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.boss; }), [true, true, true, true, true, true]);
-  assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.bossHp; }), [10, 12, 14, 17, 20, 24]);
+  assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.bossHp; }), [18, 22, 27, 33, 40, 48]);
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.bossName; }), ['巷口捣蛋王', '蚊子怪队长', '作业怪博士', '桥头双子怪', '老街守灯将军', '熄灯大王']);
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.bossAt; }), [0.56, 0.59, 0.62, 0.65, 0.67, 0.68]);
   assert.deepEqual(config.CHAPTERS.map(function (chapter) { return chapter.spawn; }), [1.38, 1.30, 1.18, 1.10, 1.02, 0.98]);
