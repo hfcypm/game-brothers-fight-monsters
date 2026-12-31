@@ -2,4 +2,5 @@
 // 在微信开发者工具中导入本仓库根目录，选择「小游戏」即可预览/调试。
 require('./js/core/game-session.js');
 require('./js/core/spawn-system.js');
+require('./js/core/combat-system.js');
 require('./js/main.js');
