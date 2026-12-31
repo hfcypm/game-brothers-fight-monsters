@@ -47,13 +47,15 @@ test('default asset manifest includes the animated mosquito sprite sheet', () =>
   assert.equal(GameAssets.DEFAULT_ASSETS.monsterMosquitoSheet, 'assets/art/monster-mosquito-sheet.svg');
 });
 
-test('default asset manifest includes six distinct chapter boss illustrations', () => {
+test('default asset manifest includes eight distinct chapter boss illustrations', () => {
   assert.deepEqual([
     GameAssets.DEFAULT_ASSETS.monsterBossAlley,
     GameAssets.DEFAULT_ASSETS.monsterBossMosquito,
     GameAssets.DEFAULT_ASSETS.monsterBossHomework,
     GameAssets.DEFAULT_ASSETS.monsterBossTwins,
     GameAssets.DEFAULT_ASSETS.monsterBossGeneral,
+    GameAssets.DEFAULT_ASSETS.monsterBossFunfair,
+    GameAssets.DEFAULT_ASSETS.monsterBossFirefly,
     GameAssets.DEFAULT_ASSETS.monsterBossKing
   ], [
     'assets/art/boss-alley-troublemaker.svg',
@@ -61,6 +63,8 @@ test('default asset manifest includes six distinct chapter boss illustrations', 
     'assets/art/boss-homework-doctor.svg',
     'assets/art/boss-bridge-twins.svg',
     'assets/art/boss-oldtown-general.svg',
+    'assets/art/boss-cotton-cyclone.svg',
+    'assets/art/boss-firefly-queen.svg',
     'assets/art/boss-blackout-king.svg'
   ]);
 });
