@@ -1804,7 +1804,7 @@
     var headline = journey.final ? '终于到外婆家啦！' : '出发！骑向下一站！';
     panel(38, 74, 344, 72);
     textStroke(headline, 210, 99, 22, '#fff2a6', '#9a4e38', 4);
-    text(journey.final ? '外婆准备好了冰凉的大西瓜' : chapter.name + ' · ' + chapter.bossName等你挑战', 210, 126, 13, '#ffffff', 'center', true);
+    text(journey.final ? '外婆准备好了冰凉的大西瓜' : chapter.name + ' · ' + chapter.bossName + '等你挑战'', 210, 126, 13, '#ffffff', 'center', true);
 
     if (journey.elapsed >= JourneySystem.DURATION) {
       if (journey.final) {
