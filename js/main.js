@@ -1224,12 +1224,24 @@
     if (G.state !== ST_PLAY && G.state !== ST_PAUSE) drawFloats();
     ctx.restore();
   }
+  var GameLoop = (typeof module === 'object' && module.exports)
+    ? require('./core/game-loop.js') : window.GameLoop;
+  if (!GameLoop) throw new Error('GameLoop failed to load');
+  var FIXED_STEP = 1 / 60;
+  var MAX_CATCH_UP_STEPS = 5;
+  var accumulator = 0;
   var lastTs = 0;
   function frame(ts) {
-    var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    var elapsed = lastTs ? Math.max(0, (ts - lastTs) / 1000) : 0;
     lastTs = ts;
-    if (G.state === ST_MENU) G.scroll += dt * 55;
-    update(dt);
+    // Avoid simulating a huge background gap; bounded catch-up keeps low-end devices responsive.
+    elapsed = Math.min(elapsed, 0.25);
+    var plan = GameLoop.consume(accumulator, elapsed, FIXED_STEP, MAX_CATCH_UP_STEPS);
+    accumulator = plan.accumulator;
+    for (var stepIndex = 0; stepIndex < plan.steps; stepIndex++) {
+      if (G.state === ST_MENU) G.scroll += FIXED_STEP * 55;
+      update(FIXED_STEP);
+    }
     render();
     requestAnimationFrame(frame);
   }
