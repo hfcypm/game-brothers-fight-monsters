@@ -58,7 +58,9 @@
     ? require('./core/spawn-system.js') : window.SpawnSystem;
   var CombatSystem = (typeof module === 'object' && module.exports)
     ? require('./core/combat-system.js') : window.CombatSystem;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem) throw new Error('Game modules failed to load');
+  var CollisionSystem = (typeof module === 'object' && module.exports)
+    ? require('./core/collision-system.js') : window.CollisionSystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -424,10 +426,8 @@
       var b = bullets[i]; b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt;
       var hit = false;
       for (var j = monsters.length - 1; j >= 0; j--) {
-        var m = monsters[j];
-        if (m.dead) continue;
-        var rr2 = m.r + 9;
-        if (dist2(b.x, b.y, m.x, m.y) < rr2 * rr2) { damageMonster(m, 1); hit = true; break; }
+        var m = CollisionSystem.findBulletTarget(b, monsters);
+        if (m) { damageMonster(m, 1); hit = true; break; }
       }
       if (hit || b.t > b.life || b.x < -20 || b.x > DESIGN_W + 20 || b.y < -30 || b.y > DESIGN_H + 30) {
         if (!hit) burst(b.x, b.y, 2, '#d9c9a3');
@@ -460,8 +460,7 @@
         mo.x = clamp(mo.x, 55, 365);
       }
       // 撞上小车
-      var hitR = mo.r * 0.72 + 24;
-      if (dist2(mo.x, mo.y, bike.x, bike.y - 6) < hitR * hitR) {
+      if (CollisionSystem.playerHitsMonster(bike, mo)) {
         if (mo.type !== 'boss') { mo.dead = true; burst(mo.x, mo.y, 10, '#ffb3c8'); }
         hurt('monster');
       }
@@ -471,7 +470,7 @@
     // 拾取物
     for (var u = pickups.length - 1; u >= 0; u--) {
       var pk = pickups[u]; pk.t += dt; pk.y += pk.vy * dt;
-      if (dist2(pk.x, pk.y, bike.x, bike.y - 4) < 46 * 46) {
+      if (CollisionSystem.playerCollectsPickup(bike, pk)) {
         applyPickup(pk.kind, pk.x, pk.y);
         pickups.splice(u, 1); continue;
       }
@@ -481,7 +480,7 @@
     // 井盖怪
     for (var v = manholes.length - 1; v >= 0; v--) {
       var mh = manholes[v]; mh.t += dt; mh.y += mh.vy * dt;
-      if (dist2(mh.x, mh.y, bike.x, bike.y + 16) < 34 * 34) hurt('manhole');
+      if (CollisionSystem.playerHitsManhole(bike, mh)) hurt('manhole');
       if (mh.y > DESIGN_H + 50) manholes.splice(v, 1);
     }
   }
@@ -1289,8 +1288,8 @@
     // 点到怪怪（含略偏一点点）立刻射击——小朋友最常点的就是怪怪本体，不管它在哪里
     var onMonster = false;
     for (var mi = 0; mi < monsters.length; mi++) {
-      var mm = monsters[mi], mr = mm.r + 26;
-      if (dist2(p.x, p.y, mm.x, mm.y) < mr * mr) { onMonster = true; break; }
+      var mm = monsters[mi];
+      if (CollisionSystem.pointHitsMonster(p, mm)) { onMonster = true; break; }
     }
     // 拖车：下半屏且尚无小车触点；双人模式右半屏一律走射击（弟弟的手）
     var wantDrive = bikeTouchId === null && p.y > 330 && !(G.mode === 'dual' && p.x > 210);
