@@ -407,7 +407,7 @@
     var origin;
     if (G.bossAlive) {
       var side = 1;
-      origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, side);
+      origin = MechaDinoSystem.backCannonPosition(bike.x, bike.y);
       G.mechaShotSide = 1;
       G.mechaMuzzleSide = side;
       G.mechaMuzzleT = 0.22;
@@ -1110,6 +1110,42 @@
     ctx.fillStyle = armorColor; circle(-34, 8, 8); ctx.fill(); circle(34, 8, 8); ctx.fill();
     ctx.strokeStyle = highlight; ctx.lineWidth = 2; circle(-34, 8, 5); ctx.stroke(); circle(34, 8, 5); ctx.stroke();
 
+    // 背负式重型火焰炮：装甲底座、双液压支架、炮管和能量供弹舱。
+    if (side === 1) {
+      ctx.save();
+      ctx.translate(-10, -34);
+      // Reinforced back mount bolted into the spine armor.
+      ctx.fillStyle = dark; rr(-24, -5, 48, 18, 7); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 2.5; rr(-24, -5, 48, 18, 7); ctx.stroke();
+      ctx.fillStyle = '#69778d';
+      rr(-18, -13, 8, 13, 3); ctx.fill(); rr(10, -13, 8, 13, 3); ctx.fill();
+      ctx.strokeStyle = '#d9e7f3'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-14, -10); ctx.lineTo(-17, -20);
+      ctx.moveTo(14, -10); ctx.lineTo(17, -20); ctx.stroke();
+      // Twin ammunition/energy pods on both sides of the cannon.
+      var podGrad = ctx.createLinearGradient(0, -48, 0, -12);
+      podGrad.addColorStop(0, '#ffe9a3'); podGrad.addColorStop(0.35, '#ff9c36'); podGrad.addColorStop(1, '#a93d2b');
+      ctx.fillStyle = podGrad;
+      rr(-28, -46, 13, 31, 6); ctx.fill(); rr(15, -46, 13, 31, 6); ctx.fill();
+      ctx.strokeStyle = '#fff0bd'; ctx.lineWidth = 2; rr(-28, -46, 13, 31, 6); ctx.stroke(); rr(15, -46, 13, 31, 6); ctx.stroke();
+      ctx.fillStyle = '#fff6bf'; circle(-21.5, -39, 3); ctx.fill(); circle(21.5, -39, 3); ctx.fill();
+      // Main rotating turret and oversized barrel aimed toward the upper playfield.
+      ctx.fillStyle = '#7b3b30'; ellipse(0, -24, 20, 12); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 3; ellipse(0, -24, 20, 12); ctx.stroke();
+      var barrel = ctx.createLinearGradient(-8, -90, 9, -35);
+      barrel.addColorStop(0, '#fff0bd'); barrel.addColorStop(0.25, '#ffad45'); barrel.addColorStop(1, '#963c2d');
+      ctx.fillStyle = barrel;
+      rr(-9, -83, 18, 53, 7); ctx.fill();
+      ctx.strokeStyle = '#ffe7a7'; ctx.lineWidth = 2.5; rr(-9, -83, 18, 53, 7); ctx.stroke();
+      ctx.fillStyle = '#452b35'; rr(-12, -88, 24, 12, 5); ctx.fill();
+      ctx.fillStyle = '#fff7d2'; rr(-7, -87, 14, 4, 2); ctx.fill();
+      // Glowing reactor ring and warning lamps.
+      ctx.strokeStyle = '#ffdf83'; ctx.lineWidth = 3; circle(0, -23, 8); ctx.stroke();
+      ctx.fillStyle = '#fff4b0'; circle(0, -23, 3.5); ctx.fill();
+      ctx.fillStyle = '#ff5d37'; circle(-16, -8, 2.5); ctx.fill(); circle(16, -8, 2.5); ctx.fill();
+      ctx.restore();
+    }
+
     // Neck and armored head. The younger T-rex has a larger jaw and forward brow.
     ctx.fillStyle = bodyColor; rr(-17, -43, 34, 35, 12); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = 4; rr(-17, -43, 34, 35, 12); ctx.stroke();
@@ -1192,7 +1228,7 @@
 
   function drawMechaMuzzleFlash() {
     if (!(G.mechaMuzzleT > 0) || !G.bossAlive) return;
-    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, 1);
+    var origin = MechaDinoSystem.backCannonPosition(bike.x, bike.y);
     var alpha = Math.min(1, G.mechaMuzzleT / 0.22);
     ctx.save(); ctx.globalAlpha = alpha;
     var glow = ctx.createRadialGradient(origin.x, origin.y, 2, origin.x, origin.y, 38);
