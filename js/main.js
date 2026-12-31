@@ -52,7 +52,9 @@
     ? require('./platform/storage.js') : window.GameStorage;
   var GameRules = (typeof module === 'object' && module.exports)
     ? require('./core/game-rules.js') : window.GameRules;
-  if (!GameStorage || !GameRules) throw new Error('Game modules failed to load');
+  var GameSession = (typeof module === 'object' && module.exports)
+    ? require('./core/game-session.js') : window.GameSession;
+  if (!GameStorage || !GameRules || !GameSession) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -170,17 +172,7 @@
 
   /* ================= 5. 运行时状态 ================= */
   var ST_MENU = 'menu', ST_PLAY = 'playing', ST_PAUSE = 'pause', ST_OVER = 'over', ST_WIN = 'win';
-  var G = {
-    state: ST_MENU, time: 0, scroll: 0,
-    chapter: 0, mode: 'single',            // single | dual（双人同屏）
-    progress: 0.35, runT: 0, hearts: 3, score: 0, bestCombo: 0,
-    combo: 0, comboT: 0, energy: 0, lights: 0,
-    spawnT: 0, shootCd: 0, rapidT: 0, invT: 0, shieldT: 0, shakeT: 0, flashT: 0,
-    bossSpawned: false, bossAlive: false, bossMinionT: 0, boss: null,
-    shareUsed: false, failTitle: FAIL_TITLES[0], endStars: 0,
-    overlay: null,                          // help | board
-    hintT: 0
-  };
+  var G = GameSession.createInitialState(FAIL_TITLES[0]);
   var bike = { x: 210, y: 610, tx: 210, ty: 610, lean: 0, shotT: 0, pedal: 0 };
   var monsters = [], bullets = [], particles = [], pickups = [], manholes = [], floats = [];
   var starsBg = [];
@@ -194,22 +186,13 @@
 
   /* ================= 6. 流程控制 ================= */
   function setMenu() {
-    G.state = ST_MENU; G.overlay = null; G.shieldT = 0;
+    G = GameSession.toMenu(G);
     selectChapter = clamp(S.unlocked - 1, 0, 2);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
-    G.boss = null; G.bossAlive = false;
     bike.x = bike.tx = 210; bike.y = bike.ty = 430; bike.lean = 0;
-    G.progress = 0.35;
   }
   function startRun(chapterIdx, mode) {
-    G.chapter = clamp(chapterIdx, 0, 2);
-    G.mode = mode || 'single';
-    G.state = ST_PLAY; G.overlay = null;
-    G.progress = 0; G.runT = 0; G.hearts = 3; G.score = 0;
-    G.combo = 0; G.comboT = 0; G.bestCombo = 0; G.energy = 0; G.lights = 0;
-    G.spawnT = 0.6; G.shootCd = 0; G.rapidT = 0; G.invT = 0; G.shieldT = 0; G.shakeT = 0; G.flashT = 0;
-    G.bossSpawned = false; G.bossAlive = false; G.boss = null; G.bossMinionT = 3;
-    G.shareUsed = false; G.hintT = 6;
+    G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     bikeTouchId = null;
@@ -223,7 +206,7 @@
   }
   function winRun() {
     if (G.state !== ST_PLAY) return;
-    G.state = ST_WIN;
+    G = GameSession.finish(G, ST_WIN);
     G.endStars = GameRules.starsForHearts(G.hearts);
     var key = String(G.chapter);
     if (!S.stars[key] || G.endStars > S.stars[key]) S.stars[key] = G.endStars;
@@ -235,7 +218,7 @@
   }
   function failRun() {
     if (G.state !== ST_PLAY) return;
-    G.state = ST_OVER;
+    G = GameSession.finish(G, ST_OVER);
     G.failTitle = FAIL_TITLES[irand(0, FAIL_TITLES.length - 1)];
     recordScore(); persist();
     sfx.sad();
@@ -1289,12 +1272,12 @@
       return;
     }
     if (G.state === ST_PLAY) {
-      if (id === 'pause') { G.state = ST_PAUSE; return; }
+      if (id === 'pause') { G = GameSession.pause(G); return; }
       if (id === 'skill') { useSkill(); return; }
       return;
     }
     if (G.state === ST_PAUSE) {
-      if (id === 'resume') G.state = ST_PLAY;
+      if (id === 'resume') G = GameSession.resume(G);
       else if (id === 'restart') startRun(G.chapter, G.mode);
       else if (id === 'homeBtn') setMenu();
       return;
@@ -1360,7 +1343,7 @@
     wx.onTouchCancel(function (e) {
       (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
     });
-    if (wx.onHide) wx.onHide(function () { if (G.state === ST_PLAY) G.state = ST_PAUSE; });
+    if (wx.onHide) wx.onHide(function () { G = GameSession.pause(G); });
     if (wx.onShow) wx.onShow(function () { ensureAudio(); });
     // 好友圈/聊天分享入口文案池（接入转发能力后生效）
     if (wx.onShareAppMessage) wx.onShareAppMessage(function () { return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] }; });
@@ -1375,8 +1358,8 @@
       keys[k] = true; if (k === ' ') keys['space'] = true;
       if (k === ' ' || k.indexOf('arrow') === 0) e.preventDefault();
       if (k === 'p' || k === 'escape') {
-        if (G.state === ST_PLAY) G.state = ST_PAUSE;
-        else if (G.state === ST_PAUSE) G.state = ST_PLAY;
+        if (G.state === ST_PLAY) G = GameSession.pause(G);
+        else if (G.state === ST_PAUSE) G = GameSession.resume(G);
       }
     });
     window.addEventListener('keyup', function (e) {
@@ -1384,7 +1367,7 @@
       keys[k] = false; if (k === ' ') keys['space'] = false;
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && G.state === ST_PLAY) G.state = ST_PAUSE;
+      if (document.hidden) G = GameSession.pause(G);
     });
   }
 
