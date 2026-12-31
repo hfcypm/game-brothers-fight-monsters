@@ -62,3 +62,23 @@ test('releasing the bike pointer resets drag state', function () {
   assert.equal(input.hasBikePointer(), false);
   assert.equal(input.moveBikeDrag(1, { x: 200, y: 500 }), null);
 });
+
+test('maps right-side joystick movement to a bounded direction vector', function () {
+  const input = InputManager.create();
+  assert.deepEqual(input.beginJoystick(11, { x: 326, y: 574 }, { x: 326, y: 574 }, 64), { x: 0, y: 0 });
+  assert.deepEqual(input.moveJoystick(11, { x: 358, y: 542 }, { x: 326, y: 574 }, 64), { x: 0.5, y: -0.5 });
+  const far = input.moveJoystick(11, { x: 500, y: 574 }, { x: 326, y: 574 }, 64);
+  assert.equal(far.x, 1);
+  assert.equal(far.y, 0);
+  assert.deepEqual(input.getJoystickIntent(), { x: 1, y: 0 });
+});
+
+test('joystick pointer ownership is independent and resets on release', function () {
+  const input = InputManager.create();
+  input.beginJoystick(21, { x: 326, y: 574 }, { x: 326, y: 574 }, 64);
+  assert.equal(input.beginJoystick(22, { x: 390, y: 574 }, { x: 326, y: 574 }, 64), null);
+  assert.equal(input.moveJoystick(22, { x: 390, y: 574 }, { x: 326, y: 574 }, 64), null);
+  assert.equal(input.endPointer(21), true);
+  assert.deepEqual(input.getJoystickIntent(), { x: 0, y: 0 });
+  assert.equal(input.hasJoystickPointer(), false);
+});
