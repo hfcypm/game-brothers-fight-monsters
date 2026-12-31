@@ -1218,9 +1218,11 @@
   function drawWinOverlay() {
     drawPlaySceneOnly();
     panel(36, 170, 348, 410);
-    text('🍉', 210, 208, 40, '#fff', 'center');
-    textStroke('外婆的西瓜，真甜！', 210, 252, 30, '#ff8c42', '#e0641e', 6);
-    text('整条街的灯，全亮了！', 210, 290, 18, '#2b2b3a', 'center', true);
+    var story = CHAPTERS[G.chapter];
+    text(story.winIcon, 210, 208, 40, '#fff', 'center');
+    textStroke(story.winTitle, 210, 252, 30, '#ff8c42', '#e0641e', 6);
+    text(story.clearText, 210, 286, 17, '#2b2b3a', 'center', true);
+    text(story.nextHint, 210, 310, 14, '#8a7f72', 'center', false);
     drawStarsRow(210, 326, G.endStars, 17);
     text('得分 ⭐ ' + G.score + '  ·  💡×' + G.lights, 210, 362, 17, '#8a7f72', 'center', false);
     if (G.chapter < 2) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 21 });
