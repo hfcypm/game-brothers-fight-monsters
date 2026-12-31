@@ -77,3 +77,8 @@ test('each chapter has a distinct victory story beat and a forward-looking hint'
   assert.match(chapters[1].nextHint, /外婆家/);
   assert.match(chapters[2].nextHint, /回家吃西瓜/);
 });
+
+test('each chapter selects a distinct visual landmark style', function () {
+  var styles = config.CHAPTERS.map(function (chapter) { return chapter.sceneStyle; });
+  assert.deepEqual(styles, ['alley', 'night-market', 'grandma-yard']);
+});
