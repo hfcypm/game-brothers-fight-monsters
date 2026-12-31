@@ -64,7 +64,9 @@
     ? require('./core/input-manager.js') : window.InputManager;
   var GameAnimation = (typeof module === 'object' && module.exports)
     ? require('./core/animation-system.js') : window.GameAnimation;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation) throw new Error('Game modules failed to load');
+  var GameMonsterAnimation = (typeof module === 'object' && module.exports)
+    ? require('./core/monster-animation-system.js') : window.GameMonsterAnimation;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation || !GameMonsterAnimation) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -691,21 +693,22 @@
 
   /* ================= 11. 绘制：怪怪 / 道具 ================= */
   function drawMonster(m) {
-    ctx.save(); ctx.translate(m.x, m.y);
-    var squash = 1 + Math.sin(m.t * 7 + m.wob) * 0.05;
+    var pose = GameMonsterAnimation.monsterPose(m.t, m.wob, m.type, !!m.phase2);
+    ctx.save(); ctx.translate(m.x, m.y + pose.bob);
+    var squash = pose.bodyScaleX;
     ctx.scale(squash, 2 - squash > 1.12 ? 1.12 : 2 - squash);
     // 影子
     ctx.restore();
-    ctx.save(); ctx.translate(m.x, m.y);
+    ctx.save(); ctx.translate(m.x, m.y + pose.bob);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ellipse(0, m.r * 0.9, m.r * 0.8, 6); ctx.fill();
-    ctx.scale(squash, 1 / squash);
+    ctx.scale(squash, pose.bodyScaleY);
 
     if (m.type === 'gulu' && drawLoadedAsset('monsterGulu', -m.r * 1.35, -m.r * 1.35, m.r * 2.7, m.r * 2.7)) {
       // Original vector renderer remains the fallback when an image cannot load.
     } else if (m.type === 'gulu') drawGulu(m);
-    else if (m.type === 'mosquito') drawMosquito(m);
+    else if (m.type === 'mosquito') drawMosquito(m, pose);
     else if (m.type === 'homework') drawHomework(m);
-    else drawBoss(m);
+    else drawBoss(m, pose);
 
     if (m.flash > 0) { ctx.globalAlpha = Math.min(1, m.flash * 6); ctx.fillStyle = '#fff'; circle(0, 0, m.r + 3); ctx.fill(); ctx.globalAlpha = 1; }
     ctx.restore();
@@ -744,8 +747,8 @@
     ctx.beginPath(); ctx.arc(0, 6, 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
     ctx.fillStyle = 'rgba(255,143,163,0.7)'; circle(-19, 4, 4.5); ctx.fill(); circle(19, 4, 4.5); ctx.fill();
   }
-  function drawMosquito(m) {
-    var flap = Math.sin(m.t * 32) * 0.8;
+  function drawMosquito(m, pose) {
+    var flap = pose ? pose.wingFlap : Math.sin(m.t * 32) * 0.8;
     ctx.save(); ctx.rotate(Math.sin(m.t * 3 + m.wob) * 0.25);
     // 翅膀
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -791,11 +794,11 @@
     ctx.save(); ctx.rotate(0.5); ctx.fillStyle = '#ffb020'; ctx.fillRect(22, -18, 7, 34); ctx.fillStyle = '#ffd9b3'; ctx.fillRect(22, -25, 7, 8); ctx.restore();
     text('作业', 0, -2, 13, '#4e7dd9', 'center', true);
   }
-  function drawBoss(m) {
+  function drawBoss(m, pose) {
     // 狂暴光环保留在程序层；角色主体优先使用独立美术资源。
     if (m.phase2) {
-      ctx.strokeStyle = 'rgba(255,91,129,0.9)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -8, 61 + Math.sin(m.t * 8) * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,91,129,' + (0.62 + (pose ? pose.glowPulse : 0.5) * 0.32) + ')'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -8, 61 * (pose ? pose.rageScale : 1), 0, Math.PI * 2); ctx.stroke();
     }
     if (drawLoadedAsset('monsterBoss', -m.r * 1.8, -m.r * 1.8, m.r * 3.6, m.r * 3.6)) return;
     // 大灯泡脑袋 + 开关身体
