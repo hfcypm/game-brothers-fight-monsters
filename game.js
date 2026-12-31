@@ -8,5 +8,6 @@ require('./js/core/collision-system.js');
 require('./js/core/input-manager.js');
 require('./js/core/animation-system.js');
 require('./js/core/monster-animation-system.js');
+require('./js/core/game-loop.js');
 require('./js/core/monster-animation-system.js');
 require('./js/main.js');
