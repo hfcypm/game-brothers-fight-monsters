@@ -16,7 +16,8 @@
       bob: Math.sin(t * (type === 'mosquito' ? 12 : 5) + wob) * (type === 'mosquito' ? 2 : 1.8),
       wingFlap: Math.sin(t * 32 + wob) * 0.8,
       glowPulse: pulse,
-      rageScale: enraged ? 1 + pulse * 0.08 : 1
+      rageScale: enraged ? 1 + pulse * 0.08 : 1,
+      spriteFrame: ((Math.floor(t * 8 + wob) % 4) + 4) % 4
     };
   }
 
