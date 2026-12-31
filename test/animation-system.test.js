@@ -41,8 +41,8 @@ test('riders counterbalance steering and their scarf trails with the turn', () =
   assert.ok(right.riderTilt < 0);
   assert.ok(left.scarfTrail < 0);
   assert.ok(right.scarfTrail > 0);
-  assert.equal(straight.riderTilt, 0);
-  assert.equal(straight.scarfTrail, 0);
+  assert.equal(Math.abs(straight.riderTilt), 0);
+  assert.equal(Math.abs(straight.scarfTrail), 0);
 });
 
 test('steering lean is clamped to the bicycle visual tilt range', () => {
