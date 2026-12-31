@@ -1,0 +1,21 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ControlLayout = require('../js/config/control-layout.js');
+
+test('keeps the driving joystick on the right and shooting zone on the left', function () {
+  assert.ok(ControlLayout.JOYSTICK.x > ControlLayout.SHOOT_ZONE_WIDTH);
+  assert.ok(ControlLayout.SHOOT_HINT.x < ControlLayout.SHOOT_ZONE_WIDTH);
+});
+
+test('keeps the skill button outside the joystick touch radius', function () {
+  const dx = ControlLayout.SKILL.x - ControlLayout.JOYSTICK.x;
+  const dy = ControlLayout.SKILL.y - ControlLayout.JOYSTICK.y;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+  assert.ok(distance > ControlLayout.SKILL.radius + ControlLayout.JOYSTICK.hitRadius);
+});
+
+test('shows first-run control hints only during the opening seconds', function () {
+  assert.equal(ControlLayout.TUTORIAL_SECONDS, 6);
+});
