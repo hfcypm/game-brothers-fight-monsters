@@ -1258,6 +1258,7 @@
     chip(210 - 128, 122, 256, 34, '两个人 · 一辆车 · 一路追光', 'rgba(255,140,66,0.9)');
     chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
     chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
+    drawCircleButton('map', 210, 181, 13, '🗺️', 12);
 
     // 任务舞台：给兄弟小车加聚光与任务卡，打开游戏就能看懂目标
     ctx.save();
@@ -1319,6 +1320,7 @@
 
     if (G.overlay === 'help') drawHelpOverlay();
     if (G.overlay === 'board') drawBoardOverlay();
+    if (G.overlay === 'map') drawAdventureMapOverlay();
   }
   function miniBubble(x, y, str) {
     var w = 118, h = 30;
@@ -1366,6 +1368,59 @@
     text('最高纪录 🏆 ' + S.best + ' 分 · 吃到西瓜 🍉×' + S.wins, 210, 478, 15, '#1b9a8d', 'center', true);
     drawButton('closeOverlay', 120, 492, 180, 48, '回去骑车', { color: '#2ec4b6', dark: '#1b9a8d', size: 19 });
     // 面板外点击空白也可关闭（在输入层处理菜单按钮时优先面板按钮）
+  }
+
+
+  function drawAdventureMapOverlay() {
+    panel(20, 120, 380, 510);
+    text('六站冒险地图', 210, 158, 27, '#e0641e', 'center', true);
+    var cleared = 0;
+    for (var countIndex = 0; countIndex < CHAPTERS.length; countIndex++) {
+      if (GameRules.chapterMapStatus(countIndex, S.unlocked, S.stars).completed) cleared++;
+    }
+    text('💡 已点亮 ' + cleared + ' / 6 站', 210, 188, 15, '#1b9a8d', 'center', true);
+
+    var nodes = [
+      { x: 30, y: 210 }, { x: 220, y: 210 },
+      { x: 30, y: 320 }, { x: 220, y: 320 },
+      { x: 30, y: 430 }, { x: 220, y: 430 }
+    ];
+    ctx.save();
+    ctx.strokeStyle = '#e9b85e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    for (var routeIndex = 0; routeIndex < nodes.length - 1; routeIndex++) {
+      var from = nodes[routeIndex], to = nodes[routeIndex + 1];
+      var x1 = from.x + 85, y1 = from.y + 42, x2 = to.x + 85, y2 = to.y + 42;
+      for (var dot = 1; dot <= 9; dot++) {
+        var fraction = dot / 10;
+        circle(x1 + (x2 - x1) * fraction, y1 + (y2 - y1) * fraction, 2.4);
+        ctx.fillStyle = '#e9b85e'; ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    for (var nodeIndex = 0; nodeIndex < CHAPTERS.length; nodeIndex++) {
+      var node = nodes[nodeIndex], chapter = CHAPTERS[nodeIndex];
+      var status = GameRules.chapterMapStatus(nodeIndex, S.unlocked, S.stars);
+      var selected = selectChapter === nodeIndex && status.unlocked;
+      ctx.save();
+      ctx.fillStyle = !status.unlocked ? '#d8d5e4' : (status.completed ? '#fff0bd' : '#fff8ec');
+      rr(node.x, node.y, 170, 84, 15); ctx.fill();
+      ctx.strokeStyle = selected ? '#ff8c42' : (status.completed ? '#e7b83f' : '#d8c7a2');
+      ctx.lineWidth = selected ? 4 : 2; rr(node.x, node.y, 170, 84, 15); ctx.stroke();
+      ctx.restore();
+      if (!status.unlocked) {
+        text('🔒', node.x + 22, node.y + 24, 19, '#7e789a', 'center');
+        text('第' + (nodeIndex + 1) + '站 · 未解锁', node.x + 91, node.y + 24, 14, '#77728a', 'center', true);
+        text('完成上一站就能出发', node.x + 85, node.y + 57, 11, '#89849a', 'center', false);
+      } else {
+        text(chapter.winIcon, node.x + 22, node.y + 25, 21, '#46344f', 'center');
+        text('第' + (nodeIndex + 1) + '站 · ' + chapter.name, node.x + 96, node.y + 24, 14, '#46344f', 'center', true);
+        drawStarsRow(node.x + 85, node.y + 61, status.stars, 6);
+        text(status.completed ? '路灯已点亮' : '等待兄弟出发', node.x + 85, node.y + 43, 10, status.completed ? '#1b9a8d' : '#9a7952', 'center', true);
+      }
+      buttons.push({ id: 'mapChapter' + nodeIndex, x: node.x, y: node.y, w: 170, h: 84 });
+    }
+    drawButton('closeMap', 120, 548, 180, 48, '回到主页', { color: '#2ec4b6', dark: '#1b9a8d', size: 19 });
   }
 
   function drawSlingshotLaunchFlash() {
@@ -1711,8 +1766,11 @@
   function pressButton(x, y) {
     for (var i = buttons.length - 1; i >= 0; i--) {
       var b = buttons[i];
-      // 菜单浮层（帮助/排行榜）打开时，只响应浮层按钮，避免点透到底层菜单
-      if (G.state === ST_MENU && G.overlay && b.id !== 'closeOverlay') continue;
+      // 菜单浮层打开时，只响应当前浮层自己的按钮，避免点透到底层菜单。
+      if (G.state === ST_MENU && G.overlay) {
+        var mapAction = G.overlay === 'map' && (b.id === 'closeMap' || b.id.indexOf('mapChapter') === 0);
+        if (!mapAction && b.id !== 'closeOverlay') continue;
+      }
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         handleButton(b.id);
         return true;
@@ -1730,6 +1788,15 @@
       if (id === 'play2') { startRun(selectChapter, 'dual'); return; }
       if (id === 'help') { G.overlay = 'help'; return; }
       if (id === 'board') { G.overlay = 'board'; return; }
+      if (id === 'map') { G.overlay = 'map'; return; }
+      if (id === 'closeMap') { G.overlay = null; return; }
+      if (id.indexOf('mapChapter') === 0) {
+        var mapChapterIndex = parseInt(id.slice(10), 10);
+        var mapStatus = GameRules.chapterMapStatus(mapChapterIndex, S.unlocked, S.stars);
+        if (mapStatus.unlocked) { selectChapter = mapChapterIndex; G.overlay = null; sfx.pickup(); }
+        else addFloat(210, 560, '先点亮前一站的路灯，再来这里！', '#ffd93b', 17, 1.4);
+        return;
+      }
       if (id === 'closeOverlay') { G.overlay = null; return; }
       if (id.indexOf('chapter') === 0) {
         var ci = parseInt(id.slice(7), 10);
