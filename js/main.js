@@ -2189,8 +2189,8 @@
     // 菜单浮层打开时，点面板外关闭
     if (G.state === ST_MENU && G.overlay) { G.overlay = null; return; }
     if (G.state !== ST_PLAY) return;
-    // 右侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触抢占怪物点击。
-    if (p.x >= ControlLayout.SHOOT_ZONE_WIDTH) {
+    // 左侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触。
+    if (p.x < ControlLayout.SHOOT_ZONE_WIDTH) {
       if (dist2(p.x, p.y, ControlLayout.JOYSTICK.x, ControlLayout.JOYSTICK.y) <= ControlLayout.JOYSTICK.hitRadius * ControlLayout.JOYSTICK.hitRadius) {
         input.beginJoystick(id, p, { x: ControlLayout.JOYSTICK.x, y: ControlLayout.JOYSTICK.y }, ControlLayout.JOYSTICK.radius);
       }
