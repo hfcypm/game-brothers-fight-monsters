@@ -1354,10 +1354,10 @@
 
     // 模式提示条：左右操作分区与实际触控布局保持一致。
     if (G.mode === 'dual') {
-      chip(16, 694, 188, 34, '👆 弟弟：左侧点怪射击', 'rgba(255,140,66,0.9)');
-      chip(DESIGN_W - 204, 694, 188, 34, '🕹️ 哥哥：右侧摇杆', 'rgba(27,154,141,0.9)');
+      chip(16, 700, 188, 32, '👆 弟弟：左侧点怪射击', 'rgba(255,140,66,0.9)');
+      chip(DESIGN_W - 204, 700, 188, 32, '🕹️ 哥哥：右侧摇杆', 'rgba(27,154,141,0.9)');
     } else {
-      chip(16, 694, 250, 34, '👆 左侧射击 · 🕹️ 右侧驾驶', 'rgba(20,16,52,0.55)');
+      chip(16, 700, 250, 32, '👆 左侧射击 · 🕹️ 右侧驾驶', 'rgba(20,16,52,0.55)');
     }
   }
   // 开局短暂标出左右操作区：用手指与呼吸光圈提示，不遮住道路中央。
@@ -1385,7 +1385,7 @@
 
   // 固定在右下区域的半透明摇杆，让小朋友明确知道拇指可在此拖动驾驶。
   function drawJoystick() {
-    var cx = ControlLayout.JOYSTICK.x, cy = ControlLayout.JOYSTICK.y, baseR = ControlLayout.JOYSTICK.radius, knobR = 25, travel = 34;
+    var cx = ControlLayout.JOYSTICK.x, cy = ControlLayout.JOYSTICK.y, baseR = ControlLayout.JOYSTICK.radius, knobR = 21, travel = 27;
     var intent = input.getJoystickIntent();
     ctx.save();
     ctx.globalAlpha = 0.96;
@@ -1409,7 +1409,6 @@
     ctx.fillStyle = knob; circle(kx, ky, knobR); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 2; circle(kx, ky, knobR); ctx.stroke();
     ctx.restore();
-    text('拇指操控方向', cx, cy + 82, 14, '#eaffff', 'center', true);
   }
 
   function drawPauseOverlay() {
