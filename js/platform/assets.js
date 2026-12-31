@@ -17,7 +17,8 @@
     monsterBossHomework: 'assets/art/boss-homework-doctor.svg',
     monsterBossTwins: 'assets/art/boss-bridge-twins.svg',
     monsterBossGeneral: 'assets/art/boss-oldtown-general.svg',
-    monsterBossKing: 'assets/art/boss-blackout-king.svg'
+    monsterBossKing: 'assets/art/boss-blackout-king.svg',
+    adventureMap: 'assets/art/adventure-world-map.svg'
   };
 
   function createAssetManager(options) {

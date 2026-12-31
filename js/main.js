@@ -1258,6 +1258,7 @@
     chip(210 - 128, 122, 256, 34, '两个人 · 一辆车 · 一路追光', 'rgba(255,140,66,0.9)');
     chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
     chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
+    drawCircleButton('map', 210, 181, 13, '🗺️', 12);
 
     // 任务舞台：给兄弟小车加聚光与任务卡，打开游戏就能看懂目标
     ctx.save();
@@ -1319,6 +1320,7 @@
 
     if (G.overlay === 'help') drawHelpOverlay();
     if (G.overlay === 'board') drawBoardOverlay();
+    if (G.overlay === 'map') drawAdventureMapOverlay();
   }
   function miniBubble(x, y, str) {
     var w = 118, h = 30;
@@ -1366,6 +1368,118 @@
     text('最高纪录 🏆 ' + S.best + ' 分 · 吃到西瓜 🍉×' + S.wins, 210, 478, 15, '#1b9a8d', 'center', true);
     drawButton('closeOverlay', 120, 492, 180, 48, '回去骑车', { color: '#2ec4b6', dark: '#1b9a8d', size: 19 });
     // 面板外点击空白也可关闭（在输入层处理菜单按钮时优先面板按钮）
+  }
+
+
+  function drawAdventureMapFallback(x, y, w, h) {
+    var sky = ctx.createLinearGradient(x, y, x, y + h);
+    sky.addColorStop(0, '#75d8e9'); sky.addColorStop(1, '#b9efb8');
+    ctx.fillStyle = sky; rr(x, y, w, h, 20); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#ffffff';
+    for (var cloud = 0; cloud < 5; cloud++) {
+      var cx = x + 38 + cloud * 76, cy = y + 34 + (cloud % 2) * 22;
+      ellipse(cx, cy, 22, 8); ctx.fill(); circle(cx - 12, cy - 3, 8); ctx.fill(); circle(cx + 8, cy - 5, 10); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // Soft green hills give the route a little depth when SVG loading is unavailable.
+    ctx.fillStyle = '#78ca83';
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.48); ctx.quadraticCurveTo(x + w * 0.25, y + h * 0.30, x + w * 0.48, y + h * 0.52); ctx.quadraticCurveTo(x + w * 0.76, y + h * 0.24, x + w, y + h * 0.46); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4fb77a';
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.72); ctx.quadraticCurveTo(x + w * 0.3, y + h * 0.55, x + w * 0.55, y + h * 0.76); ctx.quadraticCurveTo(x + w * 0.82, y + h * 0.58, x + w, y + h * 0.7); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // Broad cream road with a golden center line.
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#c48a4d'; ctx.lineWidth = 35;
+    ctx.beginPath(); ctx.moveTo(x + 45, y + h - 28); ctx.bezierCurveTo(x + 190, y + h - 4, x + 52, y + h * 0.62, x + 175, y + h * 0.53); ctx.bezierCurveTo(x + 320, y + h * 0.42, x + 170, y + h * 0.22, x + w - 42, y + 38); ctx.stroke();
+    ctx.strokeStyle = '#fff1bd'; ctx.lineWidth = 25; ctx.stroke();
+    ctx.strokeStyle = '#e9b85e'; ctx.lineWidth = 3; ctx.setLineDash([8, 10]); ctx.stroke();
+    ctx.restore();
+    // Tiny landmark silhouettes remain readable even without the decorative SVG.
+    var landmarks = [
+      { x: x + 28, y: y + h - 72, c: '#ff9a62' },
+      { x: x + w - 92, y: y + h - 70, c: '#f6c65b' },
+      { x: x + 46, y: y + h * 0.52, c: '#a98be8' },
+      { x: x + w - 92, y: y + h * 0.43, c: '#6fc9dc' },
+      { x: x + 48, y: y + h * 0.16, c: '#f3a5a5' },
+      { x: x + w - 92, y: y + h * 0.12, c: '#f6a94b' }
+    ];
+    landmarks.forEach(function (p, index) {
+      ctx.fillStyle = p.c; rr(p.x, p.y, 46, 30, 8); ctx.fill();
+      ctx.fillStyle = '#fff4d4'; rr(p.x + 5, p.y + 8, 10, 15, 3); ctx.fill(); rr(p.x + 27, p.y + 8, 10, 15, 3); ctx.fill();
+      ctx.fillStyle = '#6b5362'; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y + 2); ctx.lineTo(p.x + 23, p.y - 14); ctx.lineTo(p.x + 50, p.y + 2); ctx.closePath(); ctx.fill();
+      if (index === 1 || index === 5) { ctx.fillStyle = '#ff5d68'; circle(p.x + 23, p.y + 14, 5); ctx.fill(); }
+    });
+  }
+
+  function drawAdventureMapOverlay() {
+    panel(20, 120, 380, 510);
+    // The map is an illustrated world, not a stack of chapter buttons.
+    textStroke('兄弟追光大冒险', 210, 153, 25, '#fff2a6', '#9a4e38', 5);
+    var cleared = 0;
+    for (var countIndex = 0; countIndex < CHAPTERS.length; countIndex++) {
+      if (GameRules.chapterMapStatus(countIndex, S.unlocked, S.stars).completed) cleared++;
+    }
+    var progressX = 68, progressY = 184, progressW = 284;
+    ctx.fillStyle = 'rgba(70,65,111,0.18)'; rr(progressX, progressY, progressW, 12, 6); ctx.fill();
+    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 6), 12, 6); ctx.fill();
+    text('💡 点亮 ' + cleared + ' / 6 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
+
+    var mapX = 28, mapY = 222, mapW = 364, mapH = 308;
+    if (!drawLoadedAsset('adventureMap', mapX, mapY, mapW, mapH)) {
+      drawAdventureMapFallback(mapX, mapY, mapW, mapH);
+    }
+    // Six story landmarks follow the winding road from the alley to Grandma's yard.
+    var stops = [
+      { x: 77, y: 493, icon: '🏮', label: '巷子口' },
+      { x: 302, y: 493, icon: '🌳', label: '小公园' },
+      { x: 112, y: 408, icon: '🎪', label: '热闹夜市' },
+      { x: 309, y: 390, icon: '🌉', label: '河边小桥' },
+      { x: 125, y: 307, icon: '🏘️', label: '老街广场' },
+      { x: 309, y: 274, icon: '🍉', label: '外婆家' }
+    ];
+    stops.forEach(function (stop, index) {
+      var status = GameRules.chapterMapStatus(index, S.unlocked, S.stars);
+      var selected = selectChapter === index && status.unlocked;
+      var pulse = 1 + Math.sin(G.time * 3 + index) * 0.06;
+      ctx.save();
+      if (status.completed) {
+        var glow = ctx.createRadialGradient(stop.x, stop.y, 4, stop.x, stop.y, 38);
+        glow.addColorStop(0, 'rgba(255,245,164,0.9)'); glow.addColorStop(1, 'rgba(255,215,86,0)');
+        ctx.fillStyle = glow; circle(stop.x, stop.y, 38); ctx.fill();
+      }
+      ctx.translate(stop.x, stop.y);
+      ctx.scale(selected ? pulse * 1.12 : (status.unlocked ? pulse : 1), selected ? pulse * 1.12 : (status.unlocked ? pulse : 1));
+      ctx.fillStyle = !status.unlocked ? '#77758f' : (status.completed ? '#ffd45e' : '#fff8dc');
+      circle(0, 0, selected ? 25 : 22); ctx.fill();
+      ctx.lineWidth = selected ? 4 : 3;
+      ctx.strokeStyle = selected ? '#ff704e' : (status.completed ? '#fff4a5' : '#ffffff');
+      circle(0, 0, selected ? 25 : 22); ctx.stroke();
+      ctx.fillStyle = !status.unlocked ? '#b8b5c8' : '#ffffff';
+      text(status.unlocked ? stop.icon : '🔒', 0, 1, status.unlocked ? 21 : 17, '#ffffff', 'center', true);
+      ctx.restore();
+
+      // A compact name ribbon is easier for children to scan than six large cards.
+      var labelWidth = index === 2 || index === 3 || index === 4 ? 94 : 78;
+      ctx.fillStyle = status.completed ? 'rgba(35,130,102,0.94)' : (status.unlocked ? 'rgba(47,58,91,0.88)' : 'rgba(75,72,103,0.78)');
+      rr(stop.x - labelWidth / 2, stop.y + 25, labelWidth, 20, 9); ctx.fill();
+      text(stop.label, stop.x, stop.y + 35, 11.5, '#ffffff', 'center', true);
+      if (status.completed) drawStarsRow(stop.x, stop.y + 55, status.stars, 4.5);
+      else if (!status.unlocked) text('打亮上一站解锁', stop.x, stop.y + 54, 8.5, '#f1eaff', 'center', false);
+      else text('点我出发', stop.x, stop.y + 54, 9, '#fff3b0', 'center', true);
+
+      if (selected) {
+        // The brothers' bike marks the currently selected destination.
+        if (!drawLoadedAsset('heroBike', stop.x - 34, stop.y - 61, 68, 47)) {
+          ctx.fillStyle = '#2d5e9d'; circle(stop.x, stop.y - 38, 12); ctx.fill();
+          ctx.fillStyle = '#ffd45e'; circle(stop.x - 12, stop.y - 38, 7); ctx.fill(); circle(stop.x + 12, stop.y - 38, 7); ctx.fill();
+        }
+      }
+      buttons.push({ id: 'mapChapter' + index, x: stop.x - 48, y: stop.y - 18, w: 96, h: 82 });
+    });
+    drawButton('closeMap', 120, 558, 180, 46, '回到主页', { color: '#2ec4b6', dark: '#1b9a8d', size: 18 });
   }
 
   function drawSlingshotLaunchFlash() {
@@ -1711,8 +1825,11 @@
   function pressButton(x, y) {
     for (var i = buttons.length - 1; i >= 0; i--) {
       var b = buttons[i];
-      // 菜单浮层（帮助/排行榜）打开时，只响应浮层按钮，避免点透到底层菜单
-      if (G.state === ST_MENU && G.overlay && b.id !== 'closeOverlay') continue;
+      // 菜单浮层打开时，只响应当前浮层自己的按钮，避免点透到底层菜单。
+      if (G.state === ST_MENU && G.overlay) {
+        var mapAction = G.overlay === 'map' && (b.id === 'closeMap' || b.id.indexOf('mapChapter') === 0);
+        if (!mapAction && b.id !== 'closeOverlay') continue;
+      }
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         handleButton(b.id);
         return true;
@@ -1730,6 +1847,15 @@
       if (id === 'play2') { startRun(selectChapter, 'dual'); return; }
       if (id === 'help') { G.overlay = 'help'; return; }
       if (id === 'board') { G.overlay = 'board'; return; }
+      if (id === 'map') { G.overlay = 'map'; return; }
+      if (id === 'closeMap') { G.overlay = null; return; }
+      if (id.indexOf('mapChapter') === 0) {
+        var mapChapterIndex = parseInt(id.slice(10), 10);
+        var mapStatus = GameRules.chapterMapStatus(mapChapterIndex, S.unlocked, S.stars);
+        if (mapStatus.unlocked) { selectChapter = mapChapterIndex; G.overlay = null; sfx.pickup(); }
+        else addFloat(210, 560, '先点亮前一站的路灯，再来这里！', '#ffd93b', 17, 1.4);
+        return;
+      }
       if (id === 'closeOverlay') { G.overlay = null; return; }
       if (id.indexOf('chapter') === 0) {
         var ci = parseInt(id.slice(7), 10);

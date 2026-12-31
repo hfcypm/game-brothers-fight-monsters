@@ -15,6 +15,12 @@
       return (right.score || 0) - (left.score || 0);
     }).slice(0, maxEntries);
   }
+  function chapterMapStatus(index, unlockedCount, starRecords) {
+    var chapterIndex = Math.floor(clampNumber(index, 0, 5));
+    var unlocked = Math.max(1, Math.min(6, Math.floor(clampNumber(unlockedCount, 1, 6))));
+    var stars = clampNumber(starRecords && starRecords[String(chapterIndex)] || 0, 0, 3);
+    return { unlocked: chapterIndex < unlocked, completed: stars > 0, stars: stars };
+  }
   function comboBonus(combo) {
     return combo > 0 && combo % 8 === 0 ? 40 : 0;
   }
@@ -52,6 +58,7 @@
     starsForHearts: starsForHearts,
     rankScores: rankScores,
     comboBonus: comboBonus,
+    chapterMapStatus: chapterMapStatus,
     isBossEnraged: isBossEnraged,
     monsterProfile: monsterProfile,
     pickupKind: pickupKind,

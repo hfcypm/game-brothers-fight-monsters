@@ -64,3 +64,7 @@ test('default asset manifest includes six distinct chapter boss illustrations', 
     'assets/art/boss-blackout-king.svg'
   ]);
 });
+
+test('default asset manifest includes the illustrated six-stop adventure world map', () => {
+  assert.equal(GameAssets.DEFAULT_ASSETS.adventureMap, 'assets/art/adventure-world-map.svg');
+});
