@@ -389,6 +389,7 @@
   function damageMonster(m, dmg) {
     var result = CombatSystem.resolveDamage(m, dmg);
     m.hp = result.hp; m.flash = result.flash;
+    m.reactionT = result.killed ? 0 : 0.32;
     addImpact(m.x, m.y, Math.max(5, m.r * 0.35), Math.max(18, m.r * 1.55), result.killed ? '#fff0a8' : '#ffffff', result.killed ? 0.34 : 0.22);
     if (result.killed) killMonster(m, false);
     else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
@@ -489,6 +490,7 @@
     for (var k = monsters.length - 1; k >= 0; k--) {
       var mo = monsters[k];
       mo.t += dt; mo.flash = Math.max(0, mo.flash - dt);
+      mo.reactionT = Math.max(0, (mo.reactionT || 0) - dt);
       if (mo.type === 'boss') {
         if (!mo.entered) { mo.y += mo.vy * dt; if (mo.y >= 148) mo.entered = true; }
         else { mo.x = 210 + Math.sin(mo.t * 0.75) * 92; mo.y = 148 + Math.sin(mo.t * 1.7) * 10; }
@@ -722,7 +724,7 @@
 
   /* ================= 11. 绘制：怪怪 / 道具 ================= */
   function drawMonster(m) {
-    var pose = GameMonsterAnimation.monsterPose(m.t, m.wob, m.type, !!m.phase2);
+    var pose = GameMonsterAnimation.monsterPose(m.t, m.wob, m.type, !!m.phase2, m.reactionT);
     ctx.save(); ctx.translate(m.x, m.y + pose.bob);
     var squash = pose.bodyScaleX;
     ctx.scale(squash, 2 - squash > 1.12 ? 1.12 : 2 - squash);

@@ -22,8 +22,17 @@ test('enraged bosses receive a bounded visual pulse', () => {
   assert.equal(calm.rageScale, 1);
 });
 
-test('gulu sprite sheet frames cycle deterministically within the four-frame strip', () => {
-  const frames = [0, 0.13, 0.26, 0.39, 0.52].map((time) => Animation.monsterPose(time, 0, 'gulu', false).spriteFrame);
-  assert.deepEqual(frames, [0, 1, 2, 3, 0]);
-  for (const frame of frames) assert.ok(frame >= 0 && frame < 4);
+test('gulu uses calm idle, occasional blink and happy hop frames', () => {
+  const idle = Animation.monsterPose(0.5, 0, 'gulu', false).spriteFrame;
+  const blink = Animation.monsterPose(0.05, 0, 'gulu', false).spriteFrame;
+  const hop = Animation.monsterPose(2.1, 0, 'gulu', false).spriteFrame;
+  assert.equal(idle, 0);
+  assert.equal(blink, 1);
+  assert.equal(hop, 2);
+});
+
+test('gulu switches to the startled frame when hit and returns to idle afterwards', () => {
+  assert.equal(Animation.monsterPose(0.5, 0, 'gulu', false, 0.2).spriteFrame, 3);
+  assert.equal(Animation.monsterPose(0.5, 0, 'gulu', false, 0).spriteFrame, 0);
+  for (const frame of [0, 1, 2, 3]) assert.ok(frame >= 0 && frame < 4);
 });
