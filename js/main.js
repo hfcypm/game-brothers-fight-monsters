@@ -209,7 +209,7 @@
   var save = store.get('brothersFightMonsters_v1', null) || {};
   var S = {
     best: save.best || 0,
-    unlocked: clamp(save.unlocked || 1, 1, 6),
+    unlocked: clamp(save.unlocked || 1, 1, 8),
     stars: save.stars || {},
     wins: save.wins || 0,
     bikeColor: save.bikeColor || 0,
@@ -1296,25 +1296,25 @@
     drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
     // 章节选择
-    text('六站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
+    text('八站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
     for (var i = 0; i < CHAPTERS.length; i++) {
-      var col = i % 3, row = Math.floor(i / 3);
-      var cx = 26 + col * 128, cy = 592 + row * 52, locked = (i + 1 > S.unlocked);
+      var col = i % 4, row = Math.floor(i / 4);
+      var cx = 10 + col * 101, cy = 592 + row * 48, locked = (i + 1 > S.unlocked);
       ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
-      rr(cx, cy, 112, 46, 11); ctx.fill();
+      rr(cx, cy, 94, 42, 10); ctx.fill();
       var picked = !locked && selectChapter === i;
       ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
       ctx.lineWidth = picked ? 4 : 2; rr(cx, cy, 112, 46, 11); ctx.stroke();
       if (locked) {
-        text('🔒 第' + (i + 1) + '章', cx + 56, cy + 17, 12, '#fff', 'center', true);
-        text('通关解锁', cx + 56, cy + 34, 11, '#d9d4ff', 'center', true);
+        text('🔒 第' + (i + 1) + '章', cx + 47, cy + 15, 12, '#fff', 'center', true);
+        text('通关解锁', cx + 47, cy + 31, 11, '#d9d4ff', 'center', true);
       } else {
-        text('第' + (i + 1) + '章', cx + 56, cy + 12, 11, '#e0641e', 'center', true);
-        text(CHAPTERS[i].name, cx + 56, cy + 27, 14, '#2b2b3a', 'center', true);
-        drawStarsRow(cx + 56, cy + 39, S.stars[String(i)] || 0, 5);
+        text('第' + (i + 1) + '章', cx + 47, cy + 11, 11, '#e0641e', 'center', true);
+        text(CHAPTERS[i].name, cx + 47, cy + 25, 14, '#2b2b3a', 'center', true);
+        drawStarsRow(cx + 47, cy + 36, S.stars[String(i)] || 0, 5);
       }
       if (picked) { ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 2; rr(cx + 3, cy + 3, 106, 40, 8); ctx.stroke(); }
-      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 112, h: 46 });
+      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 94, h: 42 });
     }
 
     // 小车颜色
@@ -1438,21 +1438,23 @@
     }
     var progressX = 68, progressY = 184, progressW = 284;
     ctx.fillStyle = 'rgba(70,65,111,0.18)'; rr(progressX, progressY, progressW, 12, 6); ctx.fill();
-    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 6), 12, 6); ctx.fill();
-    text('💡 点亮 ' + cleared + ' / 6 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
+    ctx.fillStyle = '#ffd45e'; rr(progressX, progressY, progressW * (cleared / 8), 12, 6); ctx.fill();
+    text('💡 点亮 ' + cleared + ' / 8 盏街灯', 210, 207, 14, '#3c765f', 'center', true);
 
     var mapX = 28, mapY = 222, mapW = 364, mapH = 308;
     if (!drawLoadedAsset('adventureMap', mapX, mapY, mapW, mapH)) {
       drawAdventureMapFallback(mapX, mapY, mapW, mapH);
     }
-    // Six story landmarks follow the winding road from the alley to Grandma's yard.
+    // Eight story landmarks follow the winding road from the alley through the funfair and firefly valley to Grandma's yard.
     var stops = [
       { x: 77, y: 493, icon: '🏮', label: '巷子口' },
       { x: 302, y: 493, icon: '🌳', label: '小公园' },
       { x: 112, y: 408, icon: '🎪', label: '热闹夜市' },
       { x: 309, y: 390, icon: '🌉', label: '河边小桥' },
       { x: 125, y: 307, icon: '🏘️', label: '老街广场' },
-      { x: 309, y: 274, icon: '🍉', label: '外婆家' }
+      { x: 309, y: 274, icon: '🎡', label: '游乐园' },
+      { x: 125, y: 235, icon: '✨', label: '萤火虫谷' },
+      { x: 309, y: 196, icon: '🍉', label: '外婆家' }
     ];
     stops.forEach(function (stop, index) {
       var status = GameRules.chapterMapStatus(index, S.unlocked, S.stars);
@@ -1476,7 +1478,7 @@
       ctx.restore();
 
       // A compact name ribbon is easier for children to scan than six large cards.
-      var labelWidth = index === 2 || index === 3 || index === 4 ? 94 : 78;
+      var labelWidth = index === 2 || index === 3 || index === 4 || index === 5 || index === 6 ? 94 : 78;
       ctx.fillStyle = status.completed ? 'rgba(35,130,102,0.94)' : (status.unlocked ? 'rgba(47,58,91,0.88)' : 'rgba(75,72,103,0.78)');
       rr(stop.x - labelWidth / 2, stop.y + 25, labelWidth, 20, 9); ctx.fill();
       text(stop.label, stop.x, stop.y + 35, 11.5, '#ffffff', 'center', true);
@@ -1866,7 +1868,7 @@
     drawStarsRow(210, 326, G.endStars, 17);
     text('得分 ⭐ ' + G.score + '  ·  💡×' + G.lights, 210, 362, 17, '#8a7f72', 'center', false);
     if (G.chapter < CHAPTERS.length - 1) drawButton('next', 70, 390, 280, 54, '🚀 下一章：' + CHAPTERS[G.chapter + 1].name, { color: '#ff9a3d', dark: '#e0641e', size: 20 });
-    else drawButton('next', 70, 390, 280, 54, '🏆 六章毕业！回第 1 章再冒险', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
+    else drawButton('next', 70, 390, 280, 54, '🏆 八站毕业！回第 1 章再冒险', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
     drawButton('again2', 70, 456, 280, 54, '🍉 再来一趟', { color: '#37c978', dark: '#23965a', size: 21 });
     drawButton('homeBtn3', 70, 522, 280, 46, '🏠 回主页', { color: '#8f8ac9', dark: '#6f6aa8', size: 19 });
   }
