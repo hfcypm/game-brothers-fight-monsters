@@ -62,13 +62,15 @@
     ? require('./core/collision-system.js') : window.CollisionSystem;
   var InputManager = (typeof module === 'object' && module.exports)
     ? require('./core/input-manager.js') : window.InputManager;
+  var ControlLayout = (typeof module === 'object' && module.exports)
+    ? require('./config/control-layout.js') : window.ControlLayout;
   var GameAnimation = (typeof module === 'object' && module.exports)
     ? require('./core/animation-system.js') : window.GameAnimation;
   var GameMonsterAnimation = (typeof module === 'object' && module.exports)
     ? require('./core/monster-animation-system.js') : window.GameMonsterAnimation;
   var GameEffects = (typeof module === 'object' && module.exports)
     ? require('./core/effects-system.js') : window.GameEffects;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation || !GameMonsterAnimation || !GameEffects) throw new Error('Game modules failed to load');
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -1116,12 +1118,12 @@
     panel(36, 140, 348, 440);
     text('怎么玩？30 秒学会', 210, 182, 26, '#e0641e', 'center', true);
     var rows = [
-      ['🖐️', '拖着小车走', '躲开怪怪和井盖怪'],
-      ['🎯', '点怪怪打它', '连中 8 次可获得额外奖励'],
-      ['💡', '捡光和西瓜', '西瓜能补回一颗爱心'],
-      ['🌶️', '吃到辣条', '5 秒内点得飞快！'],
-      ['🛡️', '捡到护盾', '8 秒内可抵挡一次碰撞'],
-      ['❤️', '爱心满了点大招', '全屏怪怪一起晕乎乎']
+      ['🕹️', '拖右边圆盘驾驶', '拇指按住圆盘，向想去的方向拖'],
+      ['👆', '点左边发射弹弓', '点中怪怪更准，点空处会自动瞄准'],
+      ['💡', '捡路灯和西瓜', '西瓜能补回一颗爱心'],
+      ['🌶️', '吃到辣条', '一段时间内可以连续快速射击'],
+      ['🛡️', '捡到护盾', '护盾能抵挡一次碰撞'],
+      ['❤️', '能量满了点大招', '兄弟同心，一起点亮整条街']
     ];
     for (var i = 0; i < rows.length; i++) {
       var y = 216 + i * 42;
@@ -1129,8 +1131,8 @@
       text(rows[i][1], 104, y - 9, 17, '#2b2b3a', 'left', true);
       text(rows[i][2], 104, y + 12, 14, '#8a7f72', 'left', false);
     }
-    text('双人玩法：哥哥左手拖车，弟弟右手点怪', 210, 462, 15, '#1b9a8d', 'center', true);
-    text('电脑：方向键移动 + 空格自动打怪', 210, 484, 13, '#8a7f72', 'center', false);
+    text('双人玩法：哥哥右侧摇杆，弟弟左侧射击', 210, 462, 15, '#1b9a8d', 'center', true);
+    text('单人也能玩：左右区域由自己交替操作', 210, 484, 13, '#8a7f72', 'center', false);
     drawButton('closeOverlay', 120, 508, 180, 50, '知道啦，出发！', { color: '#ff9a3d', dark: '#e0641e', size: 19 });
   }
   function drawBoardOverlay() {
@@ -1175,14 +1177,7 @@
 
     drawHUD();
     drawJoystick();
-    // 新手提示（前 6 秒）
-    if (G.hintT > 0 && G.runT < 6) {
-      var msg = G.mode === 'dual' ? '哥哥：右侧摇杆驾驶 · 弟弟：左侧点怪！' : '右侧摇杆驾驶 · 左侧点怪射击！';
-      var a = clamp(G.hintT, 0, 1);
-      ctx.globalAlpha = a;
-      chip(96, 352, 228, 36, msg, 'rgba(255,140,66,0.94)');
-      ctx.globalAlpha = 1;
-    }
+    drawControlTutorial();
     drawFloats();
     if (G.state === ST_PAUSE) drawPauseOverlay();
   }
@@ -1236,7 +1231,7 @@
     }
 
     // 合体技按钮移至左下角，给右侧方向摇杆留出完整拇指操作区。
-    var sx = 66, sy = 632, sr = 34;
+    var sx = ControlLayout.SKILL.x, sy = ControlLayout.SKILL.y, sr = ControlLayout.SKILL.radius;
     var ready = G.energy >= 100;
     ctx.save();
     if (ready) { ctx.shadowColor = '#ffd93b'; ctx.shadowBlur = 18 + Math.sin(G.time * 8) * 6; }
@@ -1260,9 +1255,32 @@
       chip(16, 694, 250, 34, '👆 左侧射击 · 🕹️ 右侧驾驶', 'rgba(20,16,52,0.55)');
     }
   }
+  // 开局短暂标出左右操作区：用手指与呼吸光圈提示，不遮住道路中央。
+  function drawControlTutorial() {
+    if (G.hintT <= 0 || G.runT >= ControlLayout.TUTORIAL_SECONDS) return;
+    var fade = Math.min(1, G.hintT);
+    var pulse = 0.5 + 0.5 * Math.sin(G.time * 5);
+    var leftX = ControlLayout.SHOOT_HINT.x, leftY = ControlLayout.SHOOT_HINT.y;
+    var joy = ControlLayout.JOYSTICK;
+    ctx.save();
+    ctx.globalAlpha = fade * (0.48 + pulse * 0.28);
+    ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 3;
+    circle(leftX, leftY, 28 + pulse * 8); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,217,59,0.12)';
+    circle(leftX, leftY, 24 + pulse * 5); ctx.fill();
+    circle(joy.x, joy.y, joy.radius + 12 + pulse * 7); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = fade;
+    text('👆', leftX, leftY - 3, 30, '#fff', 'center', true);
+    text(G.mode === 'dual' ? '弟弟：点左边射击' : '点左边发射', leftX, leftY - 48, 15, '#fff4bd', 'center', true);
+    text(G.mode === 'dual' ? '哥哥：拖右边驾驶' : '拖右边驾驶', joy.x, joy.y - 91, 15, '#d9ffff', 'center', true);
+    ctx.restore();
+  }
+
   // 固定在右下区域的半透明摇杆，让小朋友明确知道拇指可在此拖动驾驶。
   function drawJoystick() {
-    var cx = 326, cy = 574, baseR = 64, knobR = 25, travel = 34;
+    var cx = ControlLayout.JOYSTICK.x, cy = ControlLayout.JOYSTICK.y, baseR = ControlLayout.JOYSTICK.radius, knobR = 25, travel = 34;
     var intent = input.getJoystickIntent();
     ctx.save();
     ctx.globalAlpha = 0.96;
@@ -1476,9 +1494,9 @@
     if (G.state === ST_MENU && G.overlay) { G.overlay = null; return; }
     if (G.state !== ST_PLAY) return;
     // 右侧固定圆盘是驾驶区；只接受圆盘附近的按下，避免误触抢占怪物点击。
-    if (p.x >= 210) {
-      if (dist2(p.x, p.y, 326, 574) <= 78 * 78) {
-        input.beginJoystick(id, p, { x: 326, y: 574 }, 64);
+    if (p.x >= ControlLayout.SHOOT_ZONE_WIDTH) {
+      if (dist2(p.x, p.y, ControlLayout.JOYSTICK.x, ControlLayout.JOYSTICK.y) <= ControlLayout.JOYSTICK.hitRadius * ControlLayout.JOYSTICK.hitRadius) {
+        input.beginJoystick(id, p, { x: ControlLayout.JOYSTICK.x, y: ControlLayout.JOYSTICK.y }, ControlLayout.JOYSTICK.radius);
       }
       return;
     }
@@ -1494,7 +1512,7 @@
   function onMove(clientX, clientY, id) {
     if (G.state !== ST_PLAY) return;
     var p = toDesign(clientX, clientY);
-    input.moveJoystick(id, p, { x: 326, y: 574 }, 64);
+    input.moveJoystick(id, p, { x: ControlLayout.JOYSTICK.x, y: ControlLayout.JOYSTICK.y }, ControlLayout.JOYSTICK.radius);
   }
   function onUp(id) { input.endPointer(id); }
 
