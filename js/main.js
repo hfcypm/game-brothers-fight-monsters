@@ -56,7 +56,9 @@
     ? require('./core/game-session.js') : window.GameSession;
   var SpawnSystem = (typeof module === 'object' && module.exports)
     ? require('./core/spawn-system.js') : window.SpawnSystem;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem) throw new Error('Game modules failed to load');
+  var CombatSystem = (typeof module === 'object' && module.exports)
+    ? require('./core/combat-system.js') : window.CombatSystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -292,41 +294,29 @@
     if (G.shootCd > 0) return;
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
     var sx = bike.x + 26, sy = bike.y - 14;
-    var baseA = Math.atan2(ty - sy, tx - sx);
-    var offsets = G.rapidT > 0 ? [-0.16, 0, 0.16] : [0];
-    for (var i = 0; i < offsets.length; i++) {
-      var a = baseA + offsets[i];
-      bullets.push({ x: sx, y: sy, vx: Math.cos(a) * 920, vy: Math.sin(a) * 920, t: 0, life: 0.85 });
-    }
+    var shots = CombatSystem.createProjectiles({ x: sx, y: sy }, { x: tx, y: ty }, G.rapidT > 0);
+    for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
     bike.shotT = 0.16;
     sfx.shoot();
   }
   function nearestMonster() {
-    var best = null, bd = 1e12;
-    for (var i = 0; i < monsters.length; i++) {
-      var m = monsters[i];
-      var d = dist2(bike.x, bike.y, m.x, m.y);
-      if (d < bd) { bd = d; best = m; }
-    }
-    return best;
+    return CombatSystem.nearestTarget({ x: bike.x, y: bike.y }, monsters);
   }
 
   function killMonster(m, bySkill) {
+    var reward = CombatSystem.calculateKillRewards(G, m, bySkill);
     m.dead = true;
     G.lights++;
-    G.energy = clamp(G.energy + (bySkill ? 4 : 13), 0, 100);
-    G.combo++; G.comboT = 2.0;
-    if (G.combo > G.bestCombo) G.bestCombo = G.combo;
-    var gain = 10 + Math.floor(G.combo / 5) * 5 + (m.type === 'homework' ? 10 : 0);
-    G.score += gain;
+    G.energy = reward.energy;
+    G.combo = reward.combo;
+    G.comboT = 2.0;
+    G.bestCombo = reward.bestCombo;
+    G.score = reward.score;
     burst(m.x, m.y, m.type === 'boss' ? 42 : 14, m.type === 'boss' ? '#ffd93b' : '#ffe98a');
     drawStarBurst(m.x, m.y);
     sfx.pop();
-    if (G.combo > 0 && G.combo % 8 === 0) {
-      var comboBonus = GameRules.comboBonus(G.combo);
-      G.score += comboBonus;
-      G.energy = clamp(G.energy + 8, 0, 100);
-      addFloat(210, 250, '连中 ' + G.combo + ' 下！奖励 +' + comboBonus, '#ffd93b', 24, 1.4);
+    if (reward.comboBonus > 0) {
+      addFloat(210, 250, '连中 ' + G.combo + ' 下！奖励 +' + reward.comboBonus, '#ffd93b', 24, 1.4);
       sfx.power();
     } else if (Math.random() < 0.22) {
       addFloat(m.x, m.y - 34, PRAISE[irand(0, PRAISE.length - 1)], '#ffffff', 16, 0.9);
@@ -344,8 +334,9 @@
     }
   }
   function damageMonster(m, dmg) {
-    m.hp -= dmg; m.flash = 0.12;
-    if (m.hp <= 0) killMonster(m, false);
+    var result = CombatSystem.resolveDamage(m, dmg);
+    m.hp = result.hp; m.flash = result.flash;
+    if (result.killed) killMonster(m, false);
     else { burst(m.x, m.y, 5, '#ffffff'); tone(300, 0.08, 'sine', 0.12, 500); }
   }
   function hurt(reason) {
