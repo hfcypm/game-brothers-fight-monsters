@@ -62,7 +62,9 @@
     ? require('./core/collision-system.js') : window.CollisionSystem;
   var InputManager = (typeof module === 'object' && module.exports)
     ? require('./core/input-manager.js') : window.InputManager;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager) throw new Error('Game modules failed to load');
+  var GameAnimation = (typeof module === 'object' && module.exports)
+    ? require('./core/animation-system.js') : window.GameAnimation;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !GameAnimation) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -599,7 +601,8 @@
   function drawBike(x, y, sc) {
     sc = sc || 1;
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.rotate(bike.lean);
-    var flashing = (G.state === ST_PLAY && G.invT > 0 && Math.floor(G.time * 12) % 2 === 0);
+    var pose = GameAnimation.bikePose(G.time, bike.pedal, bike.shotT, G.invT);
+    var flashing = (G.state === ST_PLAY && pose.damageFlash);
     if (flashing) ctx.globalAlpha = 0.45;
     var bodyCol = BIKE_COLORS[S.bikeColor];
 
@@ -616,8 +619,8 @@
     ellipse(0, 46, 42, 10); ctx.fill();
 
     // 车轮（后大前小，追踪视角）
-    drawWheel(0, 34, 21);
-    drawWheel(0, -48, 15);
+    drawWheel(0, 34, 21, pose.wheelRotation);
+    drawWheel(0, -48, 15, pose.wheelRotation);
 
     // 车架
     ctx.strokeStyle = bodyCol; ctx.lineWidth = 7; ctx.lineCap = 'round';
@@ -626,12 +629,14 @@
     ctx.fillStyle = '#333'; circle(-24, -40, 4.5); ctx.fill(); circle(24, -40, 4.5); ctx.fill();
 
     // 蹬腿动画
-    var lp = Math.sin(bike.pedal), rp = Math.sin(bike.pedal + Math.PI);
+    var lp = pose.pedalLeft, rp = pose.pedalRight;
     ctx.strokeStyle = '#3b4a8a'; ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(-11, -16); ctx.lineTo(-19, 2 + lp * 7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(11, -16); ctx.lineTo(19, 2 + rp * 7); ctx.stroke();
     ctx.fillStyle = '#fff'; ellipse(-19, 4 + lp * 7, 7, 4); ctx.fill(); ellipse(19, 4 + rp * 7, 7, 4); ctx.fill();
 
+    // 骑手上身随踏频轻微起伏，射击动作由独立 pose 驱动。
+    ctx.save(); ctx.translate(0, pose.riderBob);
     // 哥哥（阿瑞，前排）：橙色上衣 + 红色头盔
     ctx.fillStyle = '#ff8c42'; rr(-17, -34, 34, 30, 11); ctx.fill();
     ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 7;
@@ -648,7 +653,7 @@
     ctx.fillRect(-16, -10, 32, 4);
     ctx.fillRect(-4, -3, 8, 10); // 帽檐反戴到脑后
     // 眼睛（回头看镜头，眨眼卖萌）
-    var blink = (Math.sin(G.time * 0.9) > 0.97);
+    var blink = pose.blink;
     ctx.fillStyle = '#2b2b3a';
     if (blink) { ctx.fillRect(-8, -8, 5, 2); ctx.fillRect(4, -8, 5, 2); }
     else { circle(-5.5, -7, 2.4); ctx.fill(); circle(5.5, -7, 2.4); ctx.fill(); }
@@ -657,7 +662,7 @@
     ctx.fillStyle = 'rgba(255,143,163,0.65)'; circle(-10, -3, 3.2); ctx.fill(); circle(10, -3, 3.2); ctx.fill();
     // 弹弓（右手）
     ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(27, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(27 - pose.shotRecoil * 3, -4); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(27, -4); ctx.lineTo(21, -16); ctx.moveTo(27, -4); ctx.lineTo(34, -14); ctx.stroke();
     if (bike.shotT > 0) {
       ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
@@ -665,16 +670,17 @@
     }
     // 飘动的小围巾（速度感）
     ctx.fillStyle = '#ff5a4e';
-    var wave = Math.sin(G.time * 10) * 4;
+    var wave = pose.scarfWave;
     ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-24, 10 + wave); ctx.lineTo(-9, 14); ctx.closePath(); ctx.fill();
+    ctx.restore(); // rider pose
 
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  function drawWheel(x, y, r) {
+  function drawWheel(x, y, r, rotation) {
     ctx.fillStyle = '#23223a'; circle(x, y, r); ctx.fill();
     ctx.fillStyle = '#45406e'; circle(x, y, r - 5); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
-    var a0 = bike.pedal * 1.4;
+    var a0 = rotation || 0;
     for (var i = 0; i < 3; i++) {
       var a = a0 + i * Math.PI / 3;
       ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * (r - 6), y - Math.sin(a) * (r - 6));
