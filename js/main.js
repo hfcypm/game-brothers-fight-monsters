@@ -406,9 +406,9 @@
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
     var origin;
     if (G.bossAlive) {
-      var side = G.mechaShotSide === 1 ? 1 : 0;
+      var side = 1;
       origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, side);
-      G.mechaShotSide = side === 0 ? 1 : 0;
+      G.mechaShotSide = 1;
       G.mechaMuzzleSide = side;
       G.mechaMuzzleT = 0.22;
     } else {
@@ -1024,99 +1024,190 @@
   function drawMechaDino(x, y, side, bodyColor, armorColor) {
     var firing = G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0;
     var pose = MechaDinoSystem.pose(G.time, firing, G.mechaTransformT, G.mechaReturnT);
-    var sc = 0.88 * pose.scale;
+    // Boss battle silhouettes are deliberately larger than the normal riding team.
+    var sc = (side === 0 ? 1.16 : 1.22) * pose.scale;
     ctx.save();
-    ctx.translate(x, y + pose.bob + pose.recoil * 0.35);
+    ctx.translate(x, y + pose.bob + pose.recoil * 0.55);
     ctx.scale(sc, sc);
     if (G.invT > 0 && G.state === ST_PLAY) ctx.globalAlpha = 0.55 + Math.sin(G.time * 38) * 0.25;
 
-    // Soft shadow and a chunky tail with colorful armor plates.
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ellipse(0, 45, 28, 7); ctx.fill();
-    ctx.strokeStyle = bodyColor; ctx.lineWidth = 13; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(side === 0 ? -12 : 12, 20); ctx.quadraticCurveTo(side === 0 ? -34 : 34, 34, side === 0 ? -39 : 39, 48); ctx.stroke();
-    ctx.fillStyle = armorColor;
-    for (var ti = 0; ti < 3; ti++) {
-      var tx = (side === 0 ? -1 : 1) * (20 + ti * 7);
-      circle(tx, 31 + ti * 5, 4.5 - ti * 0.6); ctx.fill();
+    var dark = '#17243d';
+    var metal = side === 0 ? '#6fe1df' : '#ffd18a';
+    var highlight = side === 0 ? '#b8ffff' : '#fff0bd';
+    var shade = side === 0 ? '#15517b' : '#963d28';
+
+    // Ground shadow and mechanical tail. The older brother has a heavy ankylosaur mace.
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'; ellipse(0, 54, 42, 10); ctx.fill();
+    ctx.strokeStyle = bodyColor; ctx.lineWidth = side === 0 ? 19 : 13; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (side === 0) {
+      ctx.moveTo(-20, 20); ctx.quadraticCurveTo(-48, 34, -57, 49);
+      ctx.stroke();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-58, 39); ctx.lineTo(-78, 29);
+      ctx.lineTo(-91, 40); ctx.lineTo(-82, 57); ctx.lineTo(-62, 58); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = metal;
+      for (var spike = 0; spike < 4; spike++) {
+        ctx.beginPath(); ctx.moveTo(-83 + spike * 6, 37 + (spike % 2) * 3);
+        ctx.lineTo(-87 + spike * 6, 25 + (spike % 2) * 3);
+        ctx.lineTo(-75 + spike * 6, 34 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
+      }
+    } else {
+      ctx.moveTo(12, 22); ctx.quadraticCurveTo(38, 37, 48, 49); ctx.stroke();
+      ctx.fillStyle = armorColor; circle(49, 49, 6); ctx.fill();
     }
 
-    // Stubby legs and broad armored body keep the silhouette friendly, not scary.
-    ctx.fillStyle = '#25304f';
-    rr(-20, 18, 15, 24, 6); ctx.fill(); rr(5, 18, 15, 24, 6); ctx.fill();
-    ctx.fillStyle = armorColor;
-    rr(-22, 34, 19, 9, 4); ctx.fill(); rr(3, 34, 19, 9, 4); ctx.fill();
-    ctx.fillStyle = bodyColor; ellipse(0, 5, 25, 29); ctx.fill();
-    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3.5; ellipse(0, 5, 25, 29); ctx.stroke();
-    ctx.fillStyle = armorColor; rr(-15, -7, 30, 29, 10); ctx.fill();
-    ctx.strokeStyle = '#fff2c4'; ctx.lineWidth = 2; rr(-15, -7, 30, 29, 10); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    for (var pi = 0; pi < 3; pi++) { rr(-8, -1 + pi * 7, 16, 3, 1.5); ctx.fill(); }
-
-    // Tiny arms with rounded shoulder joints.
-    ctx.strokeStyle = bodyColor; ctx.lineWidth = 10; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-19, -5); ctx.lineTo(-29, 7); ctx.moveTo(19, -5); ctx.lineTo(29, 7); ctx.stroke();
-    ctx.fillStyle = armorColor; circle(-29, 8, 6); ctx.fill(); circle(29, 8, 6); ctx.fill();
-
-    // Neck and oversized T-rex head.
-    ctx.fillStyle = bodyColor; rr(-13, -31, 26, 30, 10); ctx.fill();
-    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; rr(-13, -31, 26, 30, 10); ctx.stroke();
-    ctx.fillStyle = bodyColor; ellipse(0, -34, 25, 22); ctx.fill();
-    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3.5; ellipse(0, -34, 25, 22); ctx.stroke();
-    ctx.fillStyle = armorColor;
-    ctx.beginPath(); ctx.moveTo(-17, -48); ctx.lineTo(-11, -61); ctx.lineTo(-3, -49); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(17, -48); ctx.lineTo(11, -61); ctx.lineTo(3, -49); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff4c8'; circle(-10, -40, 7.5); ctx.fill(); circle(10, -40, 7.5); ctx.fill();
-    ctx.fillStyle = '#202844'; circle(-8, -40, 3.2); ctx.fill(); circle(8, -40, 3.2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; circle(-9, -42, 1.3); ctx.fill(); circle(7, -42, 1.3); ctx.fill();
-    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-17, -50); ctx.lineTo(-7, -52); ctx.moveTo(17, -50); ctx.lineTo(7, -52); ctx.stroke();
-
-    // Big hinged mouth: it opens wide on each shot, showing rounded baby teeth.
-    var jaw = pose.jawOpen;
-    ctx.fillStyle = '#30233f'; ellipse(0, -27, 17, 5 + jaw * 8); ctx.fill();
-    ctx.fillStyle = '#fff8dd';
-    for (var tooth = 0; tooth < 4; tooth++) {
-      var toothX = -11 + tooth * 7;
-      ctx.beginPath(); ctx.moveTo(toothX, -30); ctx.lineTo(toothX + 3, -30); ctx.lineTo(toothX + 1.5, -25 + jaw * 5); ctx.closePath(); ctx.fill();
+    // Four short armored legs with articulated joints and bright toe caps.
+    for (var leg = 0; leg < 4; leg++) {
+      var lx = (leg % 2 === 0 ? -1 : 1) * (leg < 2 ? 19 : 12);
+      var ly = leg < 2 ? 18 : 31;
+      ctx.fillStyle = dark; rr(lx - 7, ly, 15, 25, 6); ctx.fill();
+      ctx.fillStyle = armorColor; rr(lx - 9, ly + 16, 19, 10, 4); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 1.5; rr(lx - 9, ly + 16, 19, 10, 4); ctx.stroke();
+      ctx.fillStyle = dark;
+      for (var claw = 0; claw < 3; claw++) {
+        circle(lx - 5 + claw * 5, ly + 25, 2); ctx.fill();
+      }
     }
-    ctx.fillStyle = bodyColor; ctx.beginPath();
-    ctx.moveTo(-16, -27); ctx.quadraticCurveTo(0, -20 + jaw * 13, 16, -27);
-    ctx.quadraticCurveTo(13, -17 + jaw * 15, 0, -18 + jaw * 15);
-    ctx.quadraticCurveTo(-13, -17 + jaw * 15, -16, -27); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#25304f'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#ff9eb5'; ellipse(0, -19 + jaw * 13, 5, 2.5); ctx.fill();
 
-    // Nose lights and a glowing forehead badge identify the two brothers.
-    ctx.fillStyle = '#202844'; circle(-6, -30, 2); ctx.fill(); circle(6, -30, 2); ctx.fill();
-    ctx.fillStyle = '#fff1a8'; circle(0, -57, 4.5); ctx.fill();
-    ctx.fillStyle = '#ffffff'; circle(-1.2, -58.2, 1.5); ctx.fill();
+    // Heavy torso, layered chest plates and exposed mechanical seams.
+    var torsoGrad = ctx.createLinearGradient(-32, -5, 30, 42);
+    torsoGrad.addColorStop(0, highlight); torsoGrad.addColorStop(0.28, bodyColor);
+    torsoGrad.addColorStop(1, shade);
+    ctx.fillStyle = torsoGrad; ellipse(0, 12, side === 0 ? 36 : 29, side === 0 ? 36 : 34); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 4; ellipse(0, 12, side === 0 ? 36 : 29, side === 0 ? 36 : 34); ctx.stroke();
+    ctx.fillStyle = armorColor;
+    if (side === 0) {
+      //哥哥甲龙：厚重背甲与成排骨板，轮廓宽而低。
+      for (var plate = 0; plate < 5; plate++) {
+        var px = -28 + plate * 14;
+        ctx.beginPath(); ctx.moveTo(px - 7, -14); ctx.lineTo(px - 5, -29);
+        ctx.lineTo(px + 1, -36); ctx.lineTo(px + 8, -18); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = highlight; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fillRect(px - 1, -25, 3, 8);
+        ctx.fillStyle = armorColor;
+      }
+      rr(-27, 0, 54, 27, 12); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 2.5; rr(-27, 0, 54, 27, 12); ctx.stroke();
+      for (var rivet = 0; rivet < 4; rivet++) {
+        ctx.fillStyle = '#eaffff'; circle(-18 + rivet * 12, 8, 2.2); ctx.fill();
+      }
+    } else {
+      // 弟弟霸王龙：胸甲更高，肩部有外扩动力装甲。
+      rr(-22, -7, 44, 43, 13); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 2.5; rr(-22, -7, 44, 43, 13); ctx.stroke();
+      ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.moveTo(-25, -9); ctx.lineTo(-39, 2); ctx.lineTo(-28, 17); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(25, -9); ctx.lineTo(39, 2); ctx.lineTo(28, 17); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff1b8'; rr(-7, 3, 14, 19, 5); ctx.fill();
+      ctx.fillStyle = '#ff9b36'; circle(0, 12, 5); ctx.fill();
+      ctx.fillStyle = '#fff6cb'; circle(-1.5, 10, 1.8); ctx.fill();
+    }
+
+    // Shoulder pistons, small arms and visible circular joints.
+    ctx.strokeStyle = dark; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, -5); ctx.lineTo(-34, 8); ctx.moveTo(22, -5); ctx.lineTo(34, 8); ctx.stroke();
+    ctx.fillStyle = armorColor; circle(-34, 8, 8); ctx.fill(); circle(34, 8, 8); ctx.fill();
+    ctx.strokeStyle = highlight; ctx.lineWidth = 2; circle(-34, 8, 5); ctx.stroke(); circle(34, 8, 5); ctx.stroke();
+
+    // Neck and armored head. The younger T-rex has a larger jaw and forward brow.
+    ctx.fillStyle = bodyColor; rr(-17, -43, 34, 35, 12); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 4; rr(-17, -43, 34, 35, 12); ctx.stroke();
+    ctx.fillStyle = armorColor;
+    rr(-20, -49, 40, 15, 7); ctx.fill();
+    ctx.strokeStyle = highlight; ctx.lineWidth = 2; rr(-20, -49, 40, 15, 7); ctx.stroke();
+
+    if (side === 0) {
+      // 甲龙头部：宽阔护额、侧颊护甲和短钝吻。
+      ctx.fillStyle = bodyColor; ellipse(0, -48, 27, 21); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 4; ellipse(0, -48, 27, 21); ctx.stroke();
+      ctx.fillStyle = armorColor; rr(-25, -61, 50, 14, 7); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 2; rr(-25, -61, 50, 14, 7); ctx.stroke();
+      ctx.fillStyle = '#eaffff'; ellipse(-12, -48, 5, 6); ctx.fill(); ellipse(12, -48, 5, 6); ctx.fill();
+      ctx.fillStyle = dark; circle(-11, -47, 2.3); ctx.fill(); circle(11, -47, 2.3); ctx.fill();
+      ctx.fillStyle = shade; rr(-24, -38, 15, 12, 5); ctx.fill(); rr(9, -38, 15, 12, 5); ctx.fill();
+      ctx.fillStyle = '#26314a'; ellipse(0, -29, 14, 5); ctx.fill();
+      ctx.fillStyle = '#fff1cf'; circle(-7, -30, 1.8); ctx.fill(); circle(7, -30, 1.8); ctx.fill();
+    } else {
+      // 霸王龙：更高的头冠、发光眼罩和可张开的巨型机械下颚。
+      ctx.fillStyle = bodyColor; ellipse(0, -54, 29, 25); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 4; ellipse(0, -54, 29, 25); ctx.stroke();
+      ctx.fillStyle = armorColor;
+      ctx.beginPath(); ctx.moveTo(-22, -69); ctx.lineTo(-13, -83); ctx.lineTo(-3, -68); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(22, -69); ctx.lineTo(13, -83); ctx.lineTo(3, -68); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = highlight; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff1bd'; ellipse(-12, -57, 8, 8); ctx.fill(); ellipse(12, -57, 8, 8); ctx.fill();
+      ctx.fillStyle = '#18223b'; circle(-10, -56, 3.5); ctx.fill(); circle(10, -56, 3.5); ctx.fill();
+      ctx.fillStyle = '#ffffff'; circle(-11, -58, 1.5); ctx.fill(); circle(9, -58, 1.5); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-21, -67); ctx.lineTo(-7, -69); ctx.moveTo(21, -67); ctx.lineTo(7, -69); ctx.stroke();
+
+      var jaw = pose.jawOpen;
+      ctx.fillStyle = '#291b2b'; ellipse(0, -39, 21, 7 + jaw * 13); ctx.fill();
+      ctx.fillStyle = '#fff7d9';
+      for (var tooth = 0; tooth < 6; tooth++) {
+        var tx = -17 + tooth * 6.8;
+        ctx.beginPath(); ctx.moveTo(tx, -44); ctx.lineTo(tx + 4, -44);
+        ctx.lineTo(tx + 2, -37 + jaw * 8); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = shade; ctx.beginPath();
+      ctx.moveTo(-21, -40); ctx.quadraticCurveTo(0, -29 + jaw * 17, 21, -40);
+      ctx.quadraticCurveTo(18, -24 + jaw * 19, 0, -23 + jaw * 19);
+      ctx.quadraticCurveTo(-18, -24 + jaw * 19, -21, -40); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = '#ff9c9e'; ellipse(0, -25 + jaw * 17, 7, 3); ctx.fill();
+      ctx.fillStyle = '#202844'; circle(-7, -41, 2.2); ctx.fill(); circle(7, -41, 2.2); ctx.fill();
+      // Energy reactor vents along the neck.
+      ctx.fillStyle = '#ffdf8a';
+      for (var vent = 0; vent < 3; vent++) {
+        rr(-10 + vent * 7, -18, 4, 9, 2); ctx.fill();
+      }
+    }
+
+    // Metal panel seams, bolts and glowing status lamps sell the engineered look.
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-18, 24); ctx.lineTo(-9, 31); ctx.lineTo(0, 24);
+    ctx.lineTo(9, 31); ctx.lineTo(18, 24); ctx.stroke();
+    ctx.fillStyle = side === 0 ? '#8ffff2' : '#ffb347';
+    circle(-25, 5, 3); ctx.fill(); circle(25, 5, 3); ctx.fill();
+    ctx.fillStyle = '#ffffff'; circle(-26, 4, 1); ctx.fill(); circle(24, 4, 1); ctx.fill();
     ctx.restore();
   }
 
   function drawMechaBrothers() {
-    drawMechaDino(bike.x - 34, bike.y - 2, 0, '#42c7e8', '#2478b8');
-    drawMechaDino(bike.x + 34, bike.y - 2, 1, '#ffad54', '#e87535');
+    // Older brother: broad armored ankylosaurus with a mace tail.
+    drawMechaDino(bike.x - 48, bike.y - 1, 0, '#38b9c7', '#176f9d');
+    // Younger brother: taller T-rex with the fire-breath weapon.
+    drawMechaDino(bike.x + 48, bike.y - 5, 1, '#f58a36', '#b84c2c');
     if (G.mechaTransformT > 0) {
       var alpha = Math.min(0.8, G.mechaTransformT / 1.25);
       ctx.save(); ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#a5f7ff'; ctx.lineWidth = 3;
-      circle(bike.x - 34, bike.y - 2, 58 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
-      ctx.strokeStyle = '#ffd77a'; circle(bike.x + 34, bike.y - 2, 58 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
-      drawStar(bike.x, bike.y - 62, 13 + alpha * 5, G.time * 4, '#fff7bb');
+      ctx.strokeStyle = '#a5f7ff'; ctx.lineWidth = 4;
+      circle(bike.x - 48, bike.y - 1, 72 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
+      ctx.strokeStyle = '#ffd77a'; circle(bike.x + 48, bike.y - 5, 76 + (1.25 - G.mechaTransformT) * 18); ctx.stroke();
+      drawStar(bike.x, bike.y - 86, 17 + alpha * 5, G.time * 4, '#fff7bb');
       ctx.restore();
     }
   }
 
   function drawMechaMuzzleFlash() {
     if (!(G.mechaMuzzleT > 0) || !G.bossAlive) return;
-    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, G.mechaMuzzleSide);
+    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y, 1);
     var alpha = Math.min(1, G.mechaMuzzleT / 0.22);
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(255,239,153,0.42)';
-    circle(origin.x, origin.y, 15 + (1 - alpha) * 12); ctx.fill();
+    var glow = ctx.createRadialGradient(origin.x, origin.y, 2, origin.x, origin.y, 38);
+    glow.addColorStop(0, 'rgba(255,250,190,0.95)');
+    glow.addColorStop(0.35, 'rgba(255,139,42,0.58)');
+    glow.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = glow; circle(origin.x, origin.y, 38); ctx.fill();
     ctx.strokeStyle = '#fff8c7'; ctx.lineWidth = 3;
-    circle(origin.x, origin.y, 8 + (1 - alpha) * 9); ctx.stroke();
-    drawStar(origin.x, origin.y, 10 + (1 - alpha) * 5, G.time * 10, '#ffffff');
+    circle(origin.x, origin.y, 12 + (1 - alpha) * 10); ctx.stroke();
+    for (var spark = 0; spark < 7; spark++) {
+      var angle = G.time * 8 + spark * Math.PI * 2 / 7;
+      ctx.fillStyle = spark % 2 ? '#ff9b35' : '#fff4b1';
+      circle(origin.x + Math.cos(angle) * (15 + (1 - alpha) * 8),
+        origin.y + Math.sin(angle) * (10 + (1 - alpha) * 6), 2.5 + alpha * 2); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -1713,17 +1804,46 @@
       var pose = ProjectileVisuals.pose(b);
       if (pose.alpha <= 0) return;
       var ux = Math.cos(pose.angle), uy = Math.sin(pose.angle);
-      var tailX = b.x - ux * pose.trailLength, tailY = b.y - uy * pose.trailLength;
       ctx.save();
       ctx.globalAlpha = pose.alpha;
+      if (G.bossAlive) {
+        // Layered flame bolt: hot white core, golden inner flame, orange-red outer tongue.
+        ctx.translate(b.x, b.y);
+        ctx.rotate(pose.angle);
+        var pulse = 0.88 + Math.sin((b.t || 0) * 32) * 0.12;
+        var flame = ctx.createLinearGradient(-42, 0, 10, 0);
+        flame.addColorStop(0, 'rgba(255,65,20,0)');
+        flame.addColorStop(0.28, '#f04420');
+        flame.addColorStop(0.66, '#ff9d27');
+        flame.addColorStop(1, '#fff6b0');
+        ctx.fillStyle = flame;
+        ctx.beginPath(); ctx.moveTo(12, 0);
+        ctx.quadraticCurveTo(-2, -13 * pulse, -20, -9 * pulse);
+        ctx.quadraticCurveTo(-31, -17 * pulse, -43, 0);
+        ctx.quadraticCurveTo(-31, 17 * pulse, -20, 9 * pulse);
+        ctx.quadraticCurveTo(-2, 13 * pulse, 12, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,224,91,0.94)';
+        ctx.beginPath(); ctx.moveTo(11, 0); ctx.quadraticCurveTo(-8, -8 * pulse, -30, 0);
+        ctx.quadraticCurveTo(-8, 8 * pulse, 11, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fffde0'; ellipse(3, 0, 7, 4.5 * pulse); ctx.fill();
+        // Tiny sparks trail behind the fireball.
+        for (var ember = 0; ember < 3; ember++) {
+          var ex = -18 - ember * 10;
+          var ey = Math.sin((b.t || 0) * 24 + ember * 2.1) * (3 + ember * 2);
+          ctx.fillStyle = ember % 2 ? '#ffbf4d' : '#fff2b0';
+          circle(ex, ey, 2.2 - ember * 0.35); ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+      var tailX = b.x - ux * pose.trailLength, tailY = b.y - uy * pose.trailLength;
       ctx.lineCap = 'round';
-      ctx.strokeStyle = G.bossAlive ? 'rgba(85,232,255,0.34)' : 'rgba(255,190,54,0.24)'; ctx.lineWidth = 10;
+      ctx.strokeStyle = 'rgba(255,190,54,0.24)'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.strokeStyle = G.bossAlive ? 'rgba(255,244,185,0.98)' : 'rgba(255,239,164,0.92)'; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(255,239,164,0.92)'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.fillStyle = G.bossAlive ? 'rgba(70,225,255,0.42)' : 'rgba(255,211,91,0.34)';
-      circle(b.x, b.y, pose.radius + 4); ctx.fill();
-      ctx.fillStyle = G.bossAlive ? '#67eaff' : '#ffd75e'; circle(b.x, b.y, pose.radius); ctx.fill();
+      ctx.fillStyle = 'rgba(255,211,91,0.34)'; circle(b.x, b.y, pose.radius + 4); ctx.fill();
+      ctx.fillStyle = '#ffd75e'; circle(b.x, b.y, pose.radius); ctx.fill();
       drawStar(b.x, b.y, pose.radius + 1.5, b.t * 8, '#fff8ce');
       drawStar(b.x - ux * pose.trailLength * 0.55, b.y - uy * pose.trailLength * 0.55,
         pose.radius * 0.62, -b.t * 6, '#ffffff');

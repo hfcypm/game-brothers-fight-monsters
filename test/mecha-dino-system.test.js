@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const MechaDinoSystem = require('../js/core/mecha-dino-system.js');
 
 test('the two mecha brothers fire from their own mouth positions', () => {
-  assert.deepEqual(MechaDinoSystem.mouthPosition(210, 610, 0), { x: 178, y: 555 });
-  assert.deepEqual(MechaDinoSystem.mouthPosition(210, 610, 1), { x: 242, y: 555 });
+  assert.deepEqual(MechaDinoSystem.mouthPosition(210, 610, 0), { x: 162, y: 555 });
+  assert.deepEqual(MechaDinoSystem.mouthPosition(210, 610, 1), { x: 258, y: 548 });
 });
 
 test('mecha dinosaur pose opens the jaw, recoils and glows when firing', () => {

@@ -8,7 +8,7 @@
   function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 
   function mouthPosition(x, y, side) {
-    return { x: x + (side === 0 ? -32 : 32), y: y - 55 };
+    return { x: x + (side === 0 ? -48 : 48), y: y - (side === 0 ? 55 : 62) };
   }
 
   function pose(time, shotT, transformT, returning) {
