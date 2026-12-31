@@ -56,6 +56,14 @@
     return { hp: hp, flash: 0.12, killed: hp <= 0 };
   }
 
+  function calculateBossSkillDamage(boss) {
+    if (!boss || boss.type !== 'boss') return 0;
+    var hp = Math.max(0, Number(boss.hp) || 0);
+    var maxHp = Math.max(0, Number(boss.maxHp) || 0);
+    if (hp <= 1 || maxHp <= 0) return 0;
+    return Math.min(hp - 1, Math.max(1, Math.ceil(maxHp * 0.25)));
+  }
+
   function calculateKillRewards(session, monster, bySkill) {
     var combo = session.combo + 1;
     var baseGain = 10 + Math.floor(combo / 5) * 5 + (monster.type === 'homework' ? 10 : 0);
@@ -75,6 +83,7 @@
     createProjectiles: createProjectiles,
     nearestTarget: nearestTarget,
     resolveDamage: resolveDamage,
+    calculateBossSkillDamage: calculateBossSkillDamage,
     calculateKillRewards: calculateKillRewards
   };
 }));
