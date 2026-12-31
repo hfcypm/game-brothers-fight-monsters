@@ -141,22 +141,14 @@
   };
 
   /* ================= 4. 游戏数据 ================= */
-  var CHAPTERS = [
-    { name: '巷子口', sub: '第一盏灯亮了，出发！', duration: 34, spawn: 1.15, speed: 0.95, boss: false, bg: '#232257' },
-    { name: '夜市街', sub: '烤串摊的灯泡也在发光！', duration: 40, spawn: 0.90, speed: 1.12, boss: false, bg: '#2b1d4e' },
-    { name: '外婆家', sub: '熄灯大王守着最后一盏灯！', duration: 48, spawn: 0.80, speed: 1.22, boss: true, bg: '#1c1a45' }
-  ];
-  var FAIL_TITLES = ['翻车了！', '哥，我还没打够！', '车可以倒，兄弟不能散。', '咕噜怪：嘿嘿，光归我了。'];
-  var SHARE_TITLES = [
-    '我跟我兄弟骑车打了一路怪，你敢来吗？',
-    '一台手机两个人，能撑过第几关？',
-    '我兄弟被打趴了，你来替我打！',
-    '兄弟齐心，路灯全亮——你俩行不行？',
-    '别划走，就一局，30 秒。',
-    '这条街的灯，就靠哥俩了。'
-  ];
-  var PRAISE = ['啪——中了！', '好准！', '小霖真厉害！', '灯亮啦！', '哥俩配合得真好！'];
-  var BIKE_COLORS = ['#ff5a4e', '#3aa0ff', '#37c978', '#ffb020'];
+  var GameConfig = (typeof module === 'object' && module.exports)
+    ? require('./config/game-config.js') : window.GameConfig;
+  if (!GameConfig) throw new Error('Game configuration failed to load');
+  var CHAPTERS = GameConfig.CHAPTERS;
+  var FAIL_TITLES = GameConfig.FAIL_TITLES;
+  var SHARE_TITLES = GameConfig.SHARE_TITLES;
+  var PRAISE = GameConfig.PRAISE;
+  var BIKE_COLORS = GameConfig.BIKE_COLORS;
 
   var save = store.get('brothersFightMonsters_v1', null) || {};
   var S = {
