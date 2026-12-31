@@ -1449,7 +1449,7 @@
     manholes.forEach(drawManhole);
     pickups.forEach(drawPickup);
     monsters.slice().sort(function (a, b) { return a.y - b.y; }).forEach(drawMonster);
-    drawBike(bike.x, bike.y, 1);
+    drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
     drawParticles();
     buttons = saved;
   }
