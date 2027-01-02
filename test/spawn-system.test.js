@@ -33,10 +33,10 @@ test('boss creation returns the established boss defaults', function () {
   });
 });
 
-test('boss health can be configured for chapter-specific encounters', function () {
-  var boss = spawn.createBoss(10);
-  assert.equal(boss.hp, 10);
-  assert.equal(boss.maxHp, 10);
+test('every chapter boss can be created with exactly 2000 HP', function () {
+  var boss = spawn.createBoss(2000);
+  assert.equal(boss.hp, 2000);
+  assert.equal(boss.maxHp, 2000);
 });
 
 test('pickup creation delegates type selection and preserves entity defaults', function () {
