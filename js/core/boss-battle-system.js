@@ -8,6 +8,12 @@
   function recordBossHit(state) { state.idleSeconds = 0; state.healing = false; }
   // Keep fractional healing internally, but always present HP as a whole number.
   function formatHp(value) { return Math.ceil(Math.max(0, Number(value) || 0)); }
+  // Keep the opening 40 seconds fair, then ramp damage so children are not stuck.
+  function damageMultiplier(elapsedSeconds) {
+    var elapsed = Math.max(0, Number(elapsedSeconds) || 0);
+    if (elapsed < 40) return 1;
+    return Math.min(20, 5 + Math.floor((elapsed - 40) / 10) * 5);
+  }
   function advanceHealing(state, hp, dt) {
     state.idleSeconds += Math.max(0, dt);
     if (state.idleSeconds < 2 || hp >= state.maxHp) { state.healing = false; return Math.max(0, Math.min(state.maxHp, hp)); }
@@ -27,5 +33,5 @@
     var r2 = Math.pow(radius || 54, 2);
     return bombs.some(function (bomb) { return Math.pow(player.x - bomb.x, 2) + Math.pow(player.y - bomb.y, 2) <= r2; });
   }
-  return { createState: createState, recordBossHit: recordBossHit, advanceHealing: advanceHealing, formatHp: formatHp, createBombPositions: createBombPositions, bombHitsPlayer: bombHitsPlayer };
+  return { createState: createState, recordBossHit: recordBossHit, advanceHealing: advanceHealing, formatHp: formatHp, damageMultiplier: damageMultiplier, createBombPositions: createBombPositions, bombHitsPlayer: bombHitsPlayer };
 }));
