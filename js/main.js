@@ -425,6 +425,16 @@
       // Both brothers fire on the same tap: the ankylosaur launches a blue energy bolt,
       // while the T-rex fires from its rotating dorsal cannon.
       G.mechaBlueMuzzleT = 0.22;
+      // The older brother swings the mace tail and launches one blue crescent
+      // only as part of this player-triggered shot (never from the update loop).
+      G.bossWaveFlashT = 0.34;
+      var tailOrigin = { x: bike.x - 48 - 91 * 1.16, y: bike.y + 45 };
+      var tailWave = CombatSystem.createProjectiles(tailOrigin, { x: tx, y: ty }, false)[0];
+      tailWave.kind = 'wave';
+      tailWave.vx *= 0.90;
+      tailWave.vy *= 0.90;
+      tailWave.life = 1.25;
+      bullets.push(tailWave);
       origins.push(MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0));
 
       G.mechaMuzzleSide = 1;
@@ -607,6 +617,7 @@
     G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
     G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
     G.mechaBlueMuzzleT = Math.max(0, (G.mechaBlueMuzzleT || 0) - dt);
+    G.bossWaveFlashT = Math.max(0, (G.bossWaveFlashT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -1142,17 +1153,29 @@
     ctx.strokeStyle = bodyColor; ctx.lineWidth = side === 0 ? 19 : 13; ctx.lineCap = 'round';
     ctx.beginPath();
     if (side === 0) {
-      ctx.moveTo(-20, 20); ctx.quadraticCurveTo(-48, 34, -57, 49);
+      // Swing the mace only during the short click-triggered attack window.
+      var tailAlpha = G.bossWaveFlashT > 0 ? Math.min(1, G.bossWaveFlashT / 0.34) : 0;
+      var tailSwing = -0.92 * Math.sin((1 - tailAlpha) * Math.PI);
+      ctx.save();
+      ctx.translate(-20, 20);
+      ctx.rotate(tailSwing);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-28, 14, -37, 29);
       ctx.stroke();
-      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-58, 39); ctx.lineTo(-78, 29);
-      ctx.lineTo(-91, 40); ctx.lineTo(-82, 57); ctx.lineTo(-62, 58); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-38, 19); ctx.lineTo(-58, 9);
+      ctx.lineTo(-71, 20); ctx.lineTo(-62, 37); ctx.lineTo(-42, 38); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = highlight; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = metal;
       for (var spike = 0; spike < 4; spike++) {
-        ctx.beginPath(); ctx.moveTo(-83 + spike * 6, 37 + (spike % 2) * 3);
-        ctx.lineTo(-87 + spike * 6, 25 + (spike % 2) * 3);
-        ctx.lineTo(-75 + spike * 6, 34 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-63 + spike * 6, 17 + (spike % 2) * 3);
+        ctx.lineTo(-67 + spike * 6, 5 + (spike % 2) * 3);
+        ctx.lineTo(-55 + spike * 6, 14 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
       }
+      if (tailAlpha > 0.05) {
+        ctx.globalAlpha *= tailAlpha;
+        ctx.strokeStyle = '#c9faff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(-38, 20, 35, -0.85, 0.65); ctx.stroke();
+      }
+      ctx.restore();
     } else {
       ctx.moveTo(12, 22); ctx.quadraticCurveTo(38, 37, 48, 49); ctx.stroke();
       ctx.fillStyle = armorColor; circle(49, 49, 6); ctx.fill();
@@ -2016,7 +2039,8 @@
       ctx.save();
       ctx.globalAlpha = pose.alpha;
       if (G.bossAlive && b.kind === 'wave') {
-        ctx.translate(b.x, b.y); ctx.rotate(pose.angle); ctx.shadowColor = '#8ceeff'; ctx.shadowBlur = 18;
+        // A spinning blue crescent energy wave from the ankylosaur's mace tail.
+        ctx.translate(b.x, b.y); ctx.rotate(pose.angle + (b.t || 0) * 8); ctx.shadowColor = '#8ceeff'; ctx.shadowBlur = 18;
         ctx.fillStyle = 'rgba(132,235,255,0.30)'; ctx.beginPath(); ctx.moveTo(20, 0);
         ctx.quadraticCurveTo(0, -24, -27, -18); ctx.quadraticCurveTo(-12, 0, -27, 18);
         ctx.quadraticCurveTo(0, 24, 20, 0); ctx.fill();
