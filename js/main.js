@@ -783,7 +783,7 @@
       var origin = { x: bike.x - 48 - 91 * 1.16, y: bike.y + 45 };
       var waveAngle = Math.atan2(boss.y - origin.y, boss.x - origin.x);
       G.bossWaveAngle = waveAngle;
-      G.bossWaveFlashT = 0.20;
+      G.bossWaveFlashT = 0.34;
       CombatSystem.createProjectiles(origin, { x: boss.x, y: boss.y }, false).forEach(function (shot) {
         shot.kind = 'wave'; shot.vx *= 0.90; shot.vy *= 0.90; shot.life = 1.25; bullets.push(shot);
       });
@@ -1128,22 +1128,34 @@
     var highlight = side === 0 ? '#b8ffff' : '#fff0bd';
     var shade = side === 0 ? '#15517b' : '#963d28';
 
-    // Ground shadow and mechanical tail. The older brother has a heavy ankylosaur mace.
+    // Ground shadow and mechanical tail. The older brother's mace tail swings on every wave shot.
     ctx.fillStyle = 'rgba(0,0,0,0.34)'; ellipse(0, 54, 42, 10); ctx.fill();
     ctx.strokeStyle = bodyColor; ctx.lineWidth = side === 0 ? 19 : 13; ctx.lineCap = 'round';
     ctx.beginPath();
     if (side === 0) {
-      ctx.moveTo(-20, 20); ctx.quadraticCurveTo(-48, 34, -57, 49);
+      var tailAlpha = G.bossWaveFlashT > 0 ? Math.min(1, G.bossWaveFlashT / 0.34) : 0;
+      var tailSwing = -0.92 * Math.sin((1 - tailAlpha) * Math.PI);
+      ctx.save();
+      ctx.translate(-20, 20);
+      ctx.rotate(tailSwing);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-28, 14, -37, 29);
       ctx.stroke();
-      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-58, 39); ctx.lineTo(-78, 29);
-      ctx.lineTo(-91, 40); ctx.lineTo(-82, 57); ctx.lineTo(-62, 58); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-38, 19); ctx.lineTo(-58, 9);
+      ctx.lineTo(-71, 20); ctx.lineTo(-62, 37); ctx.lineTo(-42, 38); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = highlight; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = metal;
       for (var spike = 0; spike < 4; spike++) {
-        ctx.beginPath(); ctx.moveTo(-83 + spike * 6, 37 + (spike % 2) * 3);
-        ctx.lineTo(-87 + spike * 6, 25 + (spike % 2) * 3);
-        ctx.lineTo(-75 + spike * 6, 34 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-63 + spike * 6, 17 + (spike % 2) * 3);
+        ctx.lineTo(-67 + spike * 6, 5 + (spike % 2) * 3);
+        ctx.lineTo(-55 + spike * 6, 14 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
       }
+      // Bright motion arc makes the physical tail swing readable even on small screens.
+      if (tailAlpha > 0.05) {
+        ctx.globalAlpha *= tailAlpha;
+        ctx.strokeStyle = '#c9faff'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(-38, 20, 35, -0.85, 0.65); ctx.stroke();
+      }
+      ctx.restore();
     } else {
       ctx.moveTo(12, 22); ctx.quadraticCurveTo(38, 37, 48, 49); ctx.stroke();
       ctx.fillStyle = armorColor; circle(49, 49, 6); ctx.fill();
