@@ -2031,13 +2031,39 @@
     ctx.globalAlpha = 1;
   }
   function drawHUD() {
-    // 爱心（左上）
+    // 左上角生命值：适当收紧间距，为顶部正中央的关卡铭牌留出空间。
     for (var i = 0; i < (G.bossAlive ? 5 : 3); i++) {
       ctx.globalAlpha = i < G.hearts ? 1 : 0.30;
-      text('❤️', 34 + i * 36, 36, 27, '#fff', 'center');
+      text('❤️', 20 + i * 24, 36, 25, '#fff', 'center');
     }
     ctx.globalAlpha = 1;
     drawCircleButton('pause', 386, 36, 20, '⏸', 16);
+
+    // 卡通关卡铭牌：固定在屏幕最上方水平居中，始终显示当前章节。
+    var chapterBadgeX = 130, chapterBadgeY = 8, chapterBadgeW = 160, chapterBadgeH = 52;
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,164,54,0.72)';
+    ctx.shadowBlur = 12;
+    var chapterBadgeGrad = ctx.createLinearGradient(0, chapterBadgeY, 0, chapterBadgeY + chapterBadgeH);
+    chapterBadgeGrad.addColorStop(0, '#fff28a');
+    chapterBadgeGrad.addColorStop(0.48, '#ffbd4a');
+    chapterBadgeGrad.addColorStop(1, '#ff8548');
+    ctx.fillStyle = chapterBadgeGrad;
+    rr(chapterBadgeX, chapterBadgeY, chapterBadgeW, chapterBadgeH, 18); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fff8d5';
+    rr(chapterBadgeX + 1.5, chapterBadgeY + 1.5, chapterBadgeW - 3, chapterBadgeH - 3, 17); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#a94d35';
+    rr(chapterBadgeX, chapterBadgeY, chapterBadgeW, chapterBadgeH, 18); ctx.stroke();
+    // 小星星装饰，让关卡铭牌更像儿童游戏里的奖励贴纸。
+    drawStar(chapterBadgeX + 13, chapterBadgeY + 13, 5, -0.2, '#fff');
+    drawStar(chapterBadgeX + chapterBadgeW - 13, chapterBadgeY + 13, 5, 0.2, '#fff');
+    ctx.restore();
+    textStroke('第 ' + (G.chapter + 1) + ' 关', DESIGN_W / 2, 25, 18, '#fffdf0', '#a94d35', 4);
+    text(ch().name, DESIGN_W / 2, 46, 12, '#783d36', 'center', true);
+
     // 进度条：灯塔点亮之路（小车 -> 外婆家）
     var bx = 26, by = 66, bw = DESIGN_W - 52, bh = 16;
     ctx.fillStyle = 'rgba(20,16,52,0.65)'; rr(bx, by, bw, bh, 8); ctx.fill();
