@@ -2,9 +2,9 @@ name: Quality Gate
 
 on:
   push:
-    branches: [main, 'refactor/**']
+    branches: [main, main-dy, 'refactor/**', 'fix/**']
   pull_request:
-    branches: [main]
+    branches: [main, main-dy]
   workflow_dispatch:
 
 permissions:
@@ -29,3 +29,5 @@ jobs:
         run: npm run check
       - name: Run unit tests
         run: npm test
+      - name: Verify Douyin runtime package
+        run: npm run verify:douyin
