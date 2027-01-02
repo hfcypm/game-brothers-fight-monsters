@@ -6,6 +6,8 @@
   'use strict';
   function createState(maxHp) { return { maxHp: Math.max(1, Number(maxHp) || 1), idleSeconds: 0, healing: false }; }
   function recordBossHit(state) { state.idleSeconds = 0; state.healing = false; }
+  // Keep fractional healing internally, but always present HP as a whole number.
+  function formatHp(value) { return Math.ceil(Math.max(0, Number(value) || 0)); }
   function advanceHealing(state, hp, dt) {
     state.idleSeconds += Math.max(0, dt);
     if (state.idleSeconds < 2 || hp >= state.maxHp) { state.healing = false; return Math.max(0, Math.min(state.maxHp, hp)); }
@@ -25,5 +27,5 @@
     var r2 = Math.pow(radius || 54, 2);
     return bombs.some(function (bomb) { return Math.pow(player.x - bomb.x, 2) + Math.pow(player.y - bomb.y, 2) <= r2; });
   }
-  return { createState: createState, recordBossHit: recordBossHit, advanceHealing: advanceHealing, createBombPositions: createBombPositions, bombHitsPlayer: bombHitsPlayer };
+  return { createState: createState, recordBossHit: recordBossHit, advanceHealing: advanceHealing, formatHp: formatHp, createBombPositions: createBombPositions, bombHitsPlayer: bombHitsPlayer };
 }));
