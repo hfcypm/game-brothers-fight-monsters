@@ -1,5 +1,5 @@
 /*
- * 《小兄弟骑车打怪》BrothersFightMonsters
+ * 《兄弟骑车打怪》BrothersFightMonsters
  * 一台手机、哥俩同屏的儿童向打怪小游戏（微信小游戏 + 网页预览共用同一份代码）
  *
  * 简化版设计（v1 可玩原型）：
@@ -1655,8 +1655,8 @@
   function drawMenu() {
     drawBackground();
     // 标题
-    textStroke('小兄弟骑车打怪', 210, 92, 46, '#ffd93b', '#b3541e', 10);
-    textStroke('小兄弟骑车打怪', 210, 88, 46, '#ffe98a', '#e07b39', 3);
+    textStroke('兄弟骑车打怪', 210, 92, 46, '#ffd93b', '#b3541e', 10);
+    textStroke('兄弟骑车打怪', 210, 88, 46, '#ffe98a', '#e07b39', 3);
     chip(210 - 128, 122, 256, 34, '两个人 · 一辆车 · 一路追光', 'rgba(255,140,66,0.9)');
     chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
     chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
