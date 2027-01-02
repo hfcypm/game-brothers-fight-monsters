@@ -357,7 +357,7 @@
     monsters.push(SpawnSystem.createMonster(G.chapter, G.runT, ch().speed, Math.random));
   }
   function spawnBoss() {
-    var b = SpawnSystem.createBoss(Math.ceil(ch().bossHp * 2.4));
+    var b = SpawnSystem.createBoss(ch().bossHp);
     b.variant = G.chapter;
     b.attackT = rand(1.7, 2.5);
     b.chargeT = 0;
@@ -367,14 +367,14 @@
     b.phase3 = false;
     monsters = [b]; G.boss = b; G.bossAlive = true; G.bossSpawned = true;
     G.hearts = 5; G.invT = 0; G.bossBombCycleT = 6; G.bossBombWarningT = 0;
-    G.bossBombs = []; G.bossPickupT = 5; G.bossWaveT = 0;
+    G.bossBombs = []; G.bossPickupT = 5;
     G.bossHealState = BossBattleSystem.createState(b.maxHp); G.bossHealActive = false;
     pickups = []; manholes = []; bullets = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
     G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
     addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
-    addFloat(210, 430, '兄弟机甲出击！火焰炮与月牙剑气同步攻击！', '#8ff5ff', 20, 2.1);
+    addFloat(210, 430, '弟弟背部火焰炮出击！哥哥挥舞重锤守护！', '#8ff5ff', 20, 2.1);
     addImpact(bike.x, bike.y, 18, 112, '#54e8ff', 0.78);
     addImpact(bike.x, bike.y, 10, 82, '#ffb347', 0.62);
     burst(bike.x - 34, bike.y - 24, 12, '#63eaff');
@@ -589,7 +589,6 @@
     G.mechaTransformT = Math.max(0, (G.mechaTransformT || 0) - dt);
     G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
     G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
-    G.bossWaveFlashT = Math.max(0, (G.bossWaveFlashT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -776,20 +775,6 @@
   function updateBossEncounter(dt) {
     var boss = G.boss;
     if (!boss || !G.bossAlive) return;
-    G.bossWaveT -= dt;
-    if (G.bossWaveT <= 0) {
-      G.bossWaveT = 0.68;
-      // The blue ankylosaur's mace tail ends behind the older brother, not at the bike center.
-      var origin = { x: bike.x - 48 - 91 * 1.16, y: bike.y + 45 };
-      var waveAngle = Math.atan2(boss.y - origin.y, boss.x - origin.x);
-      G.bossWaveAngle = waveAngle;
-      G.bossWaveFlashT = 0.34;
-      CombatSystem.createProjectiles(origin, { x: boss.x, y: boss.y }, false).forEach(function (shot) {
-        shot.kind = 'wave'; shot.vx *= 0.90; shot.vy *= 0.90; shot.life = 1.25; bullets.push(shot);
-      });
-      addImpact(origin.x, origin.y, 9, 48, '#8ceeff', 0.24);
-      burst(origin.x, origin.y, 7, '#8ceeff');
-    }
     if (G.bossBombWarningT > 0) {
       G.bossBombWarningT -= dt;
       if (G.bossBombWarningT <= 0) {
@@ -1128,34 +1113,22 @@
     var highlight = side === 0 ? '#b8ffff' : '#fff0bd';
     var shade = side === 0 ? '#15517b' : '#963d28';
 
-    // Ground shadow and mechanical tail. The older brother's mace tail swings on every wave shot.
+    // Ground shadow and the older brother's heavy mechanical ankylosaur mace tail.
     ctx.fillStyle = 'rgba(0,0,0,0.34)'; ellipse(0, 54, 42, 10); ctx.fill();
     ctx.strokeStyle = bodyColor; ctx.lineWidth = side === 0 ? 19 : 13; ctx.lineCap = 'round';
     ctx.beginPath();
     if (side === 0) {
-      var tailAlpha = G.bossWaveFlashT > 0 ? Math.min(1, G.bossWaveFlashT / 0.34) : 0;
-      var tailSwing = -0.92 * Math.sin((1 - tailAlpha) * Math.PI);
-      ctx.save();
-      ctx.translate(-20, 20);
-      ctx.rotate(tailSwing);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-28, 14, -37, 29);
+      ctx.moveTo(-20, 20); ctx.quadraticCurveTo(-48, 34, -57, 49);
       ctx.stroke();
-      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-38, 19); ctx.lineTo(-58, 9);
-      ctx.lineTo(-71, 20); ctx.lineTo(-62, 37); ctx.lineTo(-42, 38); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.moveTo(-58, 39); ctx.lineTo(-78, 29);
+      ctx.lineTo(-91, 40); ctx.lineTo(-82, 57); ctx.lineTo(-62, 58); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = highlight; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = metal;
       for (var spike = 0; spike < 4; spike++) {
-        ctx.beginPath(); ctx.moveTo(-63 + spike * 6, 17 + (spike % 2) * 3);
-        ctx.lineTo(-67 + spike * 6, 5 + (spike % 2) * 3);
-        ctx.lineTo(-55 + spike * 6, 14 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-83 + spike * 6, 37 + (spike % 2) * 3);
+        ctx.lineTo(-87 + spike * 6, 25 + (spike % 2) * 3);
+        ctx.lineTo(-75 + spike * 6, 34 + (spike % 2) * 3); ctx.closePath(); ctx.fill();
       }
-      // Bright motion arc makes the physical tail swing readable even on small screens.
-      if (tailAlpha > 0.05) {
-        ctx.globalAlpha *= tailAlpha;
-        ctx.strokeStyle = '#c9faff'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(-38, 20, 35, -0.85, 0.65); ctx.stroke();
-      }
-      ctx.restore();
     } else {
       ctx.moveTo(12, 22); ctx.quadraticCurveTo(38, 37, 48, 49); ctx.stroke();
       ctx.fillStyle = armorColor; circle(49, 49, 6); ctx.fill();
@@ -1320,19 +1293,6 @@
       drawStar(bike.x, bike.y - 86, 17 + alpha * 5, G.time * 4, '#fff7bb');
       ctx.restore();
     }
-  }
-
-  function drawAnkylosaurTailFlash() {
-    if (!(G.bossWaveFlashT > 0) || !G.bossAlive) return;
-    var x = bike.x - 48 - 91 * 1.16;
-    var y = bike.y + 45;
-    var alpha = Math.min(1, G.bossWaveFlashT / 0.20);
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.shadowColor = '#75eaff'; ctx.shadowBlur = 22;
-    ctx.strokeStyle = '#d8fbff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(x, y, 13 + (1 - alpha) * 10, -1.25, 1.25); ctx.stroke();
-    ctx.fillStyle = '#8ceeff'; circle(x, y, 6 + alpha * 4); ctx.fill();
-    ctx.restore();
   }
 
   function drawMechaMuzzleFlash() {
@@ -1612,15 +1572,17 @@
     var color = opt.color || '#ff8c42', dark = opt.dark || '#d96a1e';
     var size = opt.size || 22;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 5;
-    ctx.fillStyle = dark; rr(x, y + 4, w, h, h / 2); ctx.fill();
-    ctx.shadowOffsetY = 0;
+    // Light, playful button treatment: a slim color base instead of a heavy drop shadow.
+    ctx.fillStyle = dark; rr(x, y + 2, w, h - 1, h / 2); ctx.fill();
     var grad = ctx.createLinearGradient(x, y, x, y + h);
     grad.addColorStop(0, color); grad.addColorStop(1, dark);
-    ctx.fillStyle = grad; rr(x, y, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.28)'; rr(x + 8, y + 6, w - 16, h * 0.38, h * 0.19); ctx.fill();
+    ctx.fillStyle = grad; rr(x, y, w, h - 2, h / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.5;
+    rr(x + 1, y + 1, w - 2, h - 4, Math.max(6, h / 2 - 2)); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    rr(x + 9, y + 5, w - 18, Math.min(10, h * 0.22), 6); ctx.fill();
     ctx.restore();
-    text(label, x + w / 2, y + h / 2 + 1, size, opt.textColor || '#ffffff', 'center', true);
+    text(label, x + w / 2, y + h / 2, size, opt.textColor || '#ffffff', 'center', true);
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
   }
   function drawCircleButton(id, x, y, r, label, size) {
@@ -1635,12 +1597,18 @@
   }
   function panel(x, y, w, h, noBackdrop) {
     if (!noBackdrop) {
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+      // Keep the game world visible behind dialogs; avoid the heavy grey/black veil.
+      ctx.fillStyle = 'rgba(18,24,55,0.24)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
     }
-    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#fff8ec'; rr(x, y, w, h, 24); ctx.fill();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 4; rr(x + 3, y + 3, w - 6, h - 6, 21); ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = 'rgba(45,38,76,0.16)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fffaf0'; rr(x, y, w, h, 22); ctx.fill();
+    ctx.restore();
+    // A clean double-tone edge gives the card definition without a thick glowing frame.
+    ctx.strokeStyle = 'rgba(224,123,57,0.26)'; ctx.lineWidth = 1.5;
+    rr(x + 1, y + 1, w - 2, h - 2, 21); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,217,59,0.78)'; ctx.lineWidth = 2;
+    rr(x + 4, y + 4, w - 8, h - 8, 18); ctx.stroke();
   }
   function drawStarsRow(x, y, n, r) {
     for (var i = 0; i < 3; i++) {
@@ -1948,7 +1916,7 @@
     sorted.forEach(drawMonster);
     if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
     else drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
-    if (G.bossAlive) { drawMechaMuzzleFlash(); drawAnkylosaurTailFlash(); }
+    if (G.bossAlive) drawMechaMuzzleFlash();
     else drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
