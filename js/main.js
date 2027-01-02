@@ -1648,26 +1648,71 @@
     drawButton('play1', 90, 442, 240, 58, '🚲 单人出发 · 自己挑战', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
     drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
-    // 章节选择
-    text('八站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
+    // 八站冒险路线：用蜿蜒小路串起全部关卡，避免八张按钮卡片挤在屏幕底部。
+    text('🗺️  冒险路线 · 走完 8 站去外婆家', 210, 590, 16, '#fff4bd', 'center', true);
+    var routeStops = [];
+    for (var routeIndex = 0; routeIndex < CHAPTERS.length; routeIndex++) {
+      routeStops.push({
+        x: 34 + routeIndex * 50.25,
+        y: routeIndex % 2 === 0 ? 628 : 660
+      });
+    }
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(54,42,91,0.48)';
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(routeStops[0].x, routeStops[0].y);
+    for (var pathIndex = 1; pathIndex < routeStops.length; pathIndex++) {
+      var previousStop = routeStops[pathIndex - 1];
+      var currentStop = routeStops[pathIndex];
+      var middleX = (previousStop.x + currentStop.x) / 2;
+      ctx.quadraticCurveTo(middleX, previousStop.y, currentStop.x, currentStop.y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#ffe7a1';
+    ctx.lineWidth = 8;
+    ctx.setLineDash([5, 8]);
+    ctx.stroke();
+    ctx.restore();
+
     for (var i = 0; i < CHAPTERS.length; i++) {
-      var col = i % 4, row = Math.floor(i / 4);
-      var cx = 10 + col * 101, cy = 592 + row * 48, locked = (i + 1 > S.unlocked);
-      ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
-      rr(cx, cy, 94, 42, 10); ctx.fill();
-      var picked = !locked && selectChapter === i;
-      ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
-      ctx.lineWidth = picked ? 4 : 2; rr(cx, cy, 112, 46, 11); ctx.stroke();
-      if (locked) {
-        text('🔒 第' + (i + 1) + '章', cx + 47, cy + 15, 12, '#fff', 'center', true);
-        text('通关解锁', cx + 47, cy + 31, 11, '#d9d4ff', 'center', true);
-      } else {
-        text('第' + (i + 1) + '章', cx + 47, cy + 11, 11, '#e0641e', 'center', true);
-        text(CHAPTERS[i].name, cx + 47, cy + 25, 14, '#2b2b3a', 'center', true);
-        drawStarsRow(cx + 47, cy + 36, S.stars[String(i)] || 0, 5);
+      var stop = routeStops[i];
+      var status = GameRules.chapterMapStatus(i, S.unlocked, S.stars);
+      var picked = selectChapter === i && status.unlocked;
+      var completed = status.completed;
+      var pulse = picked ? 1 + Math.sin(G.time * 5) * 0.055 : 1;
+      ctx.save();
+      ctx.translate(stop.x, stop.y);
+      ctx.scale(pulse, pulse);
+      if (picked) {
+        ctx.fillStyle = 'rgba(255,202,78,0.25)';
+        circle(0, 0, 27); ctx.fill();
       }
-      if (picked) { ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 2; rr(cx + 3, cy + 3, 106, 40, 8); ctx.stroke(); }
-      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 94, h: 42 });
+      ctx.fillStyle = !status.unlocked ? '#77758f' : (completed ? '#ffd45e' : '#fff8dc');
+      circle(0, 0, picked ? 20 : 17); ctx.fill();
+      ctx.lineWidth = picked ? 4 : 2.5;
+      ctx.strokeStyle = picked ? '#ff704e' : (completed ? '#fff3a6' : '#ffffff');
+      circle(0, 0, picked ? 20 : 17); ctx.stroke();
+
+      // 即使关卡未解锁，也保留清楚的数字位置；小锁只提示暂不可进入。
+      text(String(i + 1), 0, 1, 17, status.unlocked ? '#9a4d32' : '#ffffff', 'center', true);
+      if (!status.unlocked) {
+        ctx.fillStyle = '#514d78';
+        circle(12, 12, 8); ctx.fill();
+        text('🔒', 12, 12, 9, '#ffffff', 'center', true);
+      } else if (completed) {
+        drawStar(13, -13, 7, 0, '#fff7c4');
+      }
+      ctx.restore();
+
+      if (picked) {
+        ctx.fillStyle = '#fff2a6';
+        rr(stop.x - 22, stop.y - 31, 44, 15, 7); ctx.fill();
+        text('出发', stop.x, stop.y - 20, 9.5, '#9a4d32', 'center', true);
+      }
+      buttons.push({ id: 'chapter' + i, x: stop.x - 22, y: stop.y - 22, w: 44, h: 44 });
     }
 
     // 小车颜色
