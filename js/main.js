@@ -435,7 +435,7 @@
       tailWave.vy *= 0.90;
       tailWave.life = 1.25;
       bullets.push(tailWave);
-      origins.push(MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0));
+      // The crescent wave replaces the old blue mouth bolt; do not spawn both.
 
       G.mechaMuzzleSide = 1;
       G.mechaMuzzleT = 0.22;
