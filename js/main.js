@@ -2471,7 +2471,7 @@
 
   /* ================= 15. 输入：触摸 / 鼠标 / 键盘 ================= */
   function toDesign(clientX, clientY) {
-    var rect = isWX ? null : canvas.getBoundingClientRect();
+    var rect = isMiniGame ? null : canvas.getBoundingClientRect();
     return input.toDesign(clientX, clientY, { isWX: isMiniGame, rect: rect, offX: offX, offY: offY, scale: scaleF });
   }
   function pressButton(x, y) {

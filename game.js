@@ -1,5 +1,5 @@
 // 小游戏入口：微信与抖音共用同一份游戏逻辑（js/main.js）
-// 在微信开发者工具中导入本仓库根目录，选择「小游戏」即可预览/调试。
+// 微信开发者工具导入仓库根目录；抖音开发者工具导入 npm run build:douyin 生成的 dist/douyin。
 require('./js/platform/assets.js');
 require('./js/core/game-session.js');
 require('./js/core/spawn-system.js');
