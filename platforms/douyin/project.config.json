@@ -1,0 +1,13 @@
+{
+  "description": "少年骑车打怪 - 抖音小游戏",
+  "appid": "",
+  "projectname": "少年骑车打怪",
+  "douyinProjectType": "native",
+  "setting": {
+    "es6": true,
+    "urlCheck": true,
+    "minified": false,
+    "autoCompile": true
+  },
+  "condition": {}
+}
