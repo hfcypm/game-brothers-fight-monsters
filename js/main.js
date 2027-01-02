@@ -266,7 +266,7 @@
     G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
-    G.mechaTransformT = 0; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaMuzzleSide = 0; G.mechaShotSide = 0;
+    G.mechaTransformT = 0; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaBlueMuzzleT = 0; G.mechaMuzzleSide = 0; G.mechaShotSide = 0; G.bossFightT = 0; G.bossDamageBoostShown = false;
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     input.releaseBikePointer();
     addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
@@ -369,9 +369,10 @@
     G.hearts = 5; G.invT = 0; G.bossBombCycleT = 6; G.bossBombWarningT = 0;
     G.bossBombs = []; G.bossPickupT = 5;
     G.bossHealState = BossBattleSystem.createState(b.maxHp); G.bossHealActive = false;
+    G.bossFightT = 0; G.bossDamageBoostShown = false;
     pickups = []; manholes = []; bullets = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
-    G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
+    G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaBlueMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
     addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
     addFloat(210, 430, '弟弟背部火焰炮出击！哥哥挥舞重锤守护！', '#8ff5ff', 20, 2.1);
@@ -410,28 +411,34 @@
     if (G.state !== ST_PLAY) return;
     if (G.shootCd > 0) return;
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
-    var origin;
+    var origins = [];
     if (G.bossAlive) {
-      var side = 1;
-      G.mechaMuzzleSide = side;
+      // Both brothers fire on the same tap: the ankylosaur launches a blue energy bolt,
+      // while the T-rex fires from its rotating dorsal cannon.
+      G.mechaBlueMuzzleT = 0.22;
+      origins.push(MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0));
+
+      G.mechaMuzzleSide = 1;
       G.mechaMuzzleT = 0.22;
-      // Aim the dorsal cannon first, then derive the projectile origin from that same barrel angle.
       G.mechaCannonAngle = Math.atan2(ty - (bike.y - 5), tx - (bike.x + 48));
-      origin = MechaDinoSystem.backCannonPosition(
+      var rexOrigin = MechaDinoSystem.backCannonPosition(
         bike.x + 48, bike.y - 5, G.mechaCannonAngle,
         G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
       );
-      G.mechaCannonAngle = Math.atan2(ty - origin.y, tx - origin.x);
-      origin = MechaDinoSystem.backCannonPosition(
+      G.mechaCannonAngle = Math.atan2(ty - rexOrigin.y, tx - rexOrigin.x);
+      rexOrigin = MechaDinoSystem.backCannonPosition(
         bike.x + 48, bike.y - 5, G.mechaCannonAngle,
         G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
       );
+      origins.push(rexOrigin);
     } else {
-      origin = slingshotWorldPosition();
+      origins.push(slingshotWorldPosition());
       bike.shotT = 0.16;
     }
-    var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
-    for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
+    origins.forEach(function (origin) {
+      var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
+      for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
+    });
     sfx.shoot();
   }
   function nearestMonster() {
@@ -495,8 +502,9 @@
       tone(260, 0.08, 'sine', 0.08, 180);
       return;
     }
-    var result = CombatSystem.resolveDamage(m, dmg);
     var boss = m.type === 'boss';
+    var effectiveDamage = boss ? dmg * BossBattleSystem.damageMultiplier(G.bossFightT || 0) : dmg;
+    var result = CombatSystem.resolveDamage(m, effectiveDamage);
     m.hp = result.hp; m.flash = result.flash;
     m.reactionT = result.killed ? 0 : (boss ? 0.42 : 0.32);
     if (boss && !result.killed) {
@@ -589,6 +597,7 @@
     G.mechaTransformT = Math.max(0, (G.mechaTransformT || 0) - dt);
     G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
     G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
+    G.mechaBlueMuzzleT = Math.max(0, (G.mechaBlueMuzzleT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -794,6 +803,12 @@
           bomb.phase = Math.random() * 6.28; return bomb;
         });
       }
+    }
+    G.bossFightT = (G.bossFightT || 0) + dt;
+    if (G.bossFightT >= 40 && !G.bossDamageBoostShown) {
+      G.bossDamageBoostShown = true;
+      addFloat(210, 300, '兄弟火力全开！攻击威力提升 5 倍！', '#8ff5ff', 21, 1.8);
+      sfx.power();
     }
     var healState = G.bossHealState || (G.bossHealState = BossBattleSystem.createState(boss.maxHp));
     boss.hp = BossBattleSystem.advanceHealing(healState, boss.hp, dt);
@@ -1099,7 +1114,7 @@
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function drawMechaDino(x, y, side, bodyColor, armorColor) {
-    var firing = G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0;
+    var firing = side === 0 ? (G.mechaBlueMuzzleT || 0) : (G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0);
     var pose = MechaDinoSystem.pose(G.time, firing, G.mechaTransformT, G.mechaReturnT);
     // Boss battle silhouettes are deliberately larger than the normal riding team.
     var sc = (side === 0 ? 1.16 : 1.22) * pose.scale;
@@ -1293,6 +1308,26 @@
       drawStar(bike.x, bike.y - 86, 17 + alpha * 5, G.time * 4, '#fff7bb');
       ctx.restore();
     }
+  }
+
+  function drawAnkylosaurMuzzleFlash() {
+    if (!(G.mechaBlueMuzzleT > 0) || !G.bossAlive) return;
+    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0);
+    var alpha = Math.min(1, G.mechaBlueMuzzleT / 0.22);
+    ctx.save(); ctx.globalAlpha = alpha;
+    var glow = ctx.createRadialGradient(origin.x, origin.y, 2, origin.x, origin.y, 30);
+    glow.addColorStop(0, 'rgba(230,255,255,0.98)');
+    glow.addColorStop(0.35, 'rgba(73,220,255,0.72)');
+    glow.addColorStop(1, 'rgba(30,145,255,0)');
+    ctx.fillStyle = glow; circle(origin.x, origin.y, 30); ctx.fill();
+    ctx.strokeStyle = '#d9ffff'; ctx.lineWidth = 3;
+    circle(origin.x, origin.y, 8 + (1 - alpha) * 8); ctx.stroke();
+    for (var spark = 0; spark < 6; spark++) {
+      var angle = G.time * 9 + spark * Math.PI / 3;
+      ctx.fillStyle = spark % 2 ? '#58dfff' : '#efffff';
+      circle(origin.x + Math.cos(angle) * 15, origin.y + Math.sin(angle) * 11, 2.5); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawMechaMuzzleFlash() {
@@ -1961,7 +1996,7 @@
     sorted.forEach(drawMonster);
     if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
     else drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
-    if (G.bossAlive) drawMechaMuzzleFlash();
+    if (G.bossAlive) { drawAnkylosaurMuzzleFlash(); drawMechaMuzzleFlash(); }
     else drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
