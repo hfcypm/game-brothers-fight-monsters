@@ -2109,8 +2109,10 @@
     drawStar(chapterBadgeX + 13, chapterBadgeY + 13, 5, -0.2, '#fff');
     drawStar(chapterBadgeX + chapterBadgeW - 13, chapterBadgeY + 13, 5, 0.2, '#fff');
     ctx.restore();
-    textStroke('第 ' + (G.chapter + 1) + ' 关', DESIGN_W / 2, 25, 18, '#fffdf0', '#a94d35', 4);
-    text(ch().name, DESIGN_W / 2, 46, 12, '#783d36', 'center', true);
+    // 游戏进行中也持续展示正式小游戏名称，和主界面品牌标题保持一致。
+    textStroke('兄弟骑车打怪', DESIGN_W / 2, 17, 10.5, '#fffdf0', '#a94d35', 2.5);
+    textStroke('第 ' + (G.chapter + 1) + ' 关', DESIGN_W / 2, 37, 17, '#fffdf0', '#a94d35', 3.5);
+    text(ch().name, DESIGN_W / 2, 53, 10, '#783d36', 'center', true);
 
     // 进度条：灯塔点亮之路（小车 -> 外婆家）
     var bx = 26, by = 66, bw = DESIGN_W - 52, bh = 16;
