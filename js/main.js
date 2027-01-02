@@ -797,7 +797,7 @@
     } else {
       G.bossBombCycleT -= dt;
       if (G.bossBombCycleT <= 0) {
-        G.bossBombCycleT = 6; G.bossBombWarningT = 3;
+        G.bossBombCycleT = 3; G.bossBombWarningT = 3;
         G.bossBombs = BossBattleSystem.createBombPositions(Math.random, bike).map(function (bomb) {
           bomb.phase = Math.random() * 6.28; return bomb;
         });
