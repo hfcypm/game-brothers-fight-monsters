@@ -1,6 +1,6 @@
 /*
  * 《少年骑车打怪》BrothersFightMonsters
- * 一台手机、哥俩同屏的儿童向打怪小游戏（微信小游戏 + 网页预览共用同一份代码）
+ * 一台手机、哥俩同屏的儿童向打怪小游戏（微信 / 抖音 / 网页共用同一份游戏代码）
  *
  * 简化版设计（v1 可玩原型）：
  * - 一局约 35~50 秒：拖小车躲怪 + 点怪怪打怪，3 秒上手
@@ -11,8 +11,11 @@
 (function () {
   'use strict';
 
-  /* ================= 1. 环境适配：微信小游戏 / 网页 ================= */
+  /* ================= 1. 环境适配：微信小游戏 / 抖音小游戏 / 网页 ================= */
   var isWX = (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function');
+  var isTT = (typeof tt !== 'undefined' && typeof tt.createCanvas === 'function');
+  var isMiniGame = isWX || isTT;
+  var platformApi = isWX ? wx : (isTT ? tt : null);
   var DESIGN_W = 420, DESIGN_H = 740;
   // Gameplay-only visual scale: make both brothers easier for children to notice.
   // Keep gameplay coordinates, collision geometry and touch layout unchanged.
@@ -23,10 +26,12 @@
   var scaleF = 1, offX = 0, offY = 0;
 
   function resize() {
-    if (isWX) {
+    if (isMiniGame) {
       var info = null;
-      try { info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()); } catch (e) { info = null; }
-      if (info) { viewW = info.windowWidth || DESIGN_W; viewH = info.windowHeight || DESIGN_H; dpr = Math.min(info.pixelRatio || 1, 2); }
+      try {
+        info = isWX && wx.getWindowInfo ? wx.getWindowInfo() : platformApi.getSystemInfoSync();
+      } catch (e) { info = null; }
+      if (info) { viewW = info.windowWidth || info.screenWidth || DESIGN_W; viewH = info.windowHeight || info.screenHeight || DESIGN_H; dpr = Math.min(info.pixelRatio || 1, 2); }
       if (canvas.width !== Math.round(viewW * dpr)) { canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr); }
     } else {
       viewW = window.innerWidth; viewH = window.innerHeight;
@@ -38,11 +43,11 @@
     offY = (viewH - DESIGN_H * scaleF) / 2;
   }
 
-  if (isWX) {
-    canvas = wx.createCanvas();
+  if (isMiniGame) {
+    canvas = platformApi.createCanvas();
     ctx = canvas.getContext('2d');
     resize();
-    if (wx.onWindowResize) wx.onWindowResize(resize);
+    if (platformApi.onWindowResize) platformApi.onWindowResize(resize);
   } else {
     canvas = document.getElementById('game');
     ctx = canvas.getContext('2d');
@@ -82,7 +87,7 @@
   var BossBattleSystem = (typeof module === 'object' && module.exports)
     ? require('./core/boss-battle-system.js') : window.BossBattleSystem;
   if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem || !MechaDinoSystem || !BossBattleSystem) throw new Error('Game modules failed to load');
-  var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
+  var store = GameStorage.createStorage(isMiniGame ? platformApi : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -140,6 +145,7 @@
     if (audioCtx) { if (audioCtx.resume) { try { audioCtx.resume(); } catch (e) {} } return; }
     try {
       if (isWX) audioCtx = wx.createWebAudioContext && wx.createWebAudioContext();
+      else if (isTT) audioCtx = (tt.getAudioContext && tt.getAudioContext()) || (tt.createWebAudioContext && tt.createWebAudioContext());
       else { var AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
     } catch (e) { audioCtx = null; }
   }
@@ -179,6 +185,7 @@
     createImage: function () {
       if (isWX && wx.createImage) return wx.createImage();
       if (canvas && canvas.createImage) return canvas.createImage();
+      if (isTT && tt.createImage) return tt.createImage();
       if (typeof Image === 'function') return new Image();
       return null;
     }
@@ -308,6 +315,8 @@
     title = title || SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)];
     if (isWX && wx.shareAppMessage) {
       try { wx.shareAppMessage({ title: title }); } catch (e) {}
+    } else if (isTT && tt.shareAppMessage) {
+      try { tt.shareAppMessage({ title: title }); } catch (e) {}
     } else if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share({ title: '少年骑车打怪', text: title }).catch(function () {});
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -2462,8 +2471,8 @@
 
   /* ================= 15. 输入：触摸 / 鼠标 / 键盘 ================= */
   function toDesign(clientX, clientY) {
-    var rect = isWX ? null : canvas.getBoundingClientRect();
-    return input.toDesign(clientX, clientY, { isWX: isWX, rect: rect, offX: offX, offY: offY, scale: scaleF });
+    var rect = isMiniGame ? null : canvas.getBoundingClientRect();
+    return input.toDesign(clientX, clientY, { isWX: isMiniGame, rect: rect, offX: offX, offY: offY, scale: scaleF });
   }
   function pressButton(x, y) {
     for (var i = buttons.length - 1; i >= 0; i--) {
@@ -2589,23 +2598,25 @@
     input.releaseBikePointer();
   }
 
-  if (isWX) {
-    wx.onTouchStart(function (e) {
+  if (isMiniGame) {
+    platformApi.onTouchStart(function (e) {
       (e.changedTouches || []).forEach(function (t) { onDown(t.clientX, t.clientY, t.identifier); });
     });
-    wx.onTouchMove(function (e) {
+    platformApi.onTouchMove(function (e) {
       (e.changedTouches || []).forEach(function (t) { onMove(t.clientX, t.clientY, t.identifier); });
     });
-    wx.onTouchEnd(function (e) {
+    platformApi.onTouchEnd(function (e) {
       (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
     });
-    wx.onTouchCancel(function (e) {
+    platformApi.onTouchCancel(function (e) {
       (e.changedTouches || []).forEach(function (t) { onUp(t.identifier); });
     });
-    if (wx.onHide) wx.onHide(pauseForLifecycle);
-    if (wx.onShow) wx.onShow(function () { ensureAudio(); });
-    // 好友圈/聊天分享入口文案池（接入转发能力后生效）
-    if (wx.onShareAppMessage) wx.onShareAppMessage(function () { return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] }; });
+    if (platformApi.onHide) platformApi.onHide(pauseForLifecycle);
+    if (platformApi.onShow) platformApi.onShow(function () { ensureAudio(); });
+    // Platform-specific passive share entry; ads are intentionally not initialized here.
+    if (platformApi.onShareAppMessage) platformApi.onShareAppMessage(function () {
+      return { title: SHARE_TITLES[irand(0, SHARE_TITLES.length - 1)] };
+    });
   } else {
     canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); onDown(e.clientX, e.clientY, e.pointerId); });
     canvas.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && e.buttons === 0) return; onMove(e.clientX, e.clientY, e.pointerId); });

@@ -34,3 +34,17 @@ test('corrupt values and platform exceptions fall back safely', function () {
   assert.deepEqual(store.get('save', []), []);
   assert.equal(store.set('save', {}), false);
 });
+
+test('Douyin storage accepts native synchronous API values', function () {
+  var data = {};
+  var target = {
+    getStorageSync: function (key) {
+      if (!Object.prototype.hasOwnProperty.call(data, key)) throw new Error('not found');
+      return data[key];
+    },
+    setStorageSync: function (key, value) { data[key] = value; }
+  };
+  var store = storage.createStorage(target);
+  assert.equal(store.set('save', { unlocked: 4 }), true);
+  assert.deepEqual(store.get('save', null), { unlocked: 4 });
+});
