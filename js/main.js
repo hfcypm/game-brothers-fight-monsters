@@ -1572,15 +1572,17 @@
     var color = opt.color || '#ff8c42', dark = opt.dark || '#d96a1e';
     var size = opt.size || 22;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.30)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 5;
-    ctx.fillStyle = dark; rr(x, y + 4, w, h, h / 2); ctx.fill();
-    ctx.shadowOffsetY = 0;
+    // Light, playful button treatment: a slim color base instead of a heavy drop shadow.
+    ctx.fillStyle = dark; rr(x, y + 2, w, h - 1, h / 2); ctx.fill();
     var grad = ctx.createLinearGradient(x, y, x, y + h);
     grad.addColorStop(0, color); grad.addColorStop(1, dark);
-    ctx.fillStyle = grad; rr(x, y, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.28)'; rr(x + 8, y + 6, w - 16, h * 0.38, h * 0.19); ctx.fill();
+    ctx.fillStyle = grad; rr(x, y, w, h - 2, h / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.5;
+    rr(x + 1, y + 1, w - 2, h - 4, Math.max(6, h / 2 - 2)); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    rr(x + 9, y + 5, w - 18, Math.min(10, h * 0.22), 6); ctx.fill();
     ctx.restore();
-    text(label, x + w / 2, y + h / 2 + 1, size, opt.textColor || '#ffffff', 'center', true);
+    text(label, x + w / 2, y + h / 2, size, opt.textColor || '#ffffff', 'center', true);
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
   }
   function drawCircleButton(id, x, y, r, label, size) {
@@ -1595,12 +1597,18 @@
   }
   function panel(x, y, w, h, noBackdrop) {
     if (!noBackdrop) {
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
+      // Keep the game world visible behind dialogs; avoid the heavy grey/black veil.
+      ctx.fillStyle = 'rgba(18,24,55,0.24)'; ctx.fillRect(0, 0, DESIGN_W, DESIGN_H);
     }
-    ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#fff8ec'; rr(x, y, w, h, 24); ctx.fill();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = '#ffd93b'; ctx.lineWidth = 4; rr(x + 3, y + 3, w - 6, h - 6, 21); ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = 'rgba(45,38,76,0.16)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#fffaf0'; rr(x, y, w, h, 22); ctx.fill();
+    ctx.restore();
+    // A clean double-tone edge gives the card definition without a thick glowing frame.
+    ctx.strokeStyle = 'rgba(224,123,57,0.26)'; ctx.lineWidth = 1.5;
+    rr(x + 1, y + 1, w - 2, h - 2, 21); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,217,59,0.78)'; ctx.lineWidth = 2;
+    rr(x + 4, y + 4, w - 8, h - 8, 18); ctx.stroke();
   }
   function drawStarsRow(x, y, n, r) {
     for (var i = 0; i < 3; i++) {
