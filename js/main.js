@@ -266,7 +266,7 @@
     G = GameSession.startRun(G, chapterIdx, mode, CHAPTERS.length);
     monsters = []; bullets = []; pickups = []; manholes = []; floats = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
-    G.mechaTransformT = 0; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaMuzzleSide = 0; G.mechaShotSide = 0;
+    G.mechaTransformT = 0; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaBlueMuzzleT = 0; G.mechaMuzzleSide = 0; G.mechaShotSide = 0; G.bossFightT = 0; G.bossDamageBoostShown = false;
     bike.x = bike.tx = 210; bike.y = bike.ty = 610; bike.lean = 0;
     input.releaseBikePointer();
     addFloat(210, 250, '第' + (G.chapter + 1) + '章 · ' + ch().name, '#ffd93b', 30, 1.9);
@@ -369,9 +369,10 @@
     G.hearts = 5; G.invT = 0; G.bossBombCycleT = 6; G.bossBombWarningT = 0;
     G.bossBombs = []; G.bossPickupT = 5;
     G.bossHealState = BossBattleSystem.createState(b.maxHp); G.bossHealActive = false;
+    G.bossFightT = 0; G.bossDamageBoostShown = false;
     pickups = []; manholes = []; bullets = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
-    G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
+    G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaBlueMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
     addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
     addFloat(210, 430, '弟弟背部火焰炮出击！哥哥挥舞重锤守护！', '#8ff5ff', 20, 2.1);
@@ -410,28 +411,34 @@
     if (G.state !== ST_PLAY) return;
     if (G.shootCd > 0) return;
     G.shootCd = G.rapidT > 0 ? 0.07 : 0.16;
-    var origin;
+    var origins = [];
     if (G.bossAlive) {
-      var side = 1;
-      G.mechaMuzzleSide = side;
+      // Both brothers fire on the same tap: the ankylosaur launches a blue energy bolt,
+      // while the T-rex fires from its rotating dorsal cannon.
+      G.mechaBlueMuzzleT = 0.22;
+      origins.push(MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0));
+
+      G.mechaMuzzleSide = 1;
       G.mechaMuzzleT = 0.22;
-      // Aim the dorsal cannon first, then derive the projectile origin from that same barrel angle.
       G.mechaCannonAngle = Math.atan2(ty - (bike.y - 5), tx - (bike.x + 48));
-      origin = MechaDinoSystem.backCannonPosition(
+      var rexOrigin = MechaDinoSystem.backCannonPosition(
         bike.x + 48, bike.y - 5, G.mechaCannonAngle,
         G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
       );
-      G.mechaCannonAngle = Math.atan2(ty - origin.y, tx - origin.x);
-      origin = MechaDinoSystem.backCannonPosition(
+      G.mechaCannonAngle = Math.atan2(ty - rexOrigin.y, tx - rexOrigin.x);
+      rexOrigin = MechaDinoSystem.backCannonPosition(
         bike.x + 48, bike.y - 5, G.mechaCannonAngle,
         G.time, G.mechaMuzzleT, G.mechaTransformT, G.mechaReturnT
       );
+      origins.push(rexOrigin);
     } else {
-      origin = slingshotWorldPosition();
+      origins.push(slingshotWorldPosition());
       bike.shotT = 0.16;
     }
-    var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
-    for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
+    origins.forEach(function (origin) {
+      var shots = CombatSystem.createProjectiles(origin, { x: tx, y: ty }, G.rapidT > 0);
+      for (var i = 0; i < shots.length; i++) bullets.push(shots[i]);
+    });
     sfx.shoot();
   }
   function nearestMonster() {
@@ -495,8 +502,9 @@
       tone(260, 0.08, 'sine', 0.08, 180);
       return;
     }
-    var result = CombatSystem.resolveDamage(m, dmg);
     var boss = m.type === 'boss';
+    var effectiveDamage = boss ? dmg * BossBattleSystem.damageMultiplier(G.bossFightT || 0) : dmg;
+    var result = CombatSystem.resolveDamage(m, effectiveDamage);
     m.hp = result.hp; m.flash = result.flash;
     m.reactionT = result.killed ? 0 : (boss ? 0.42 : 0.32);
     if (boss && !result.killed) {
@@ -589,6 +597,7 @@
     G.mechaTransformT = Math.max(0, (G.mechaTransformT || 0) - dt);
     G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
     G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
+    G.mechaBlueMuzzleT = Math.max(0, (G.mechaBlueMuzzleT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -794,6 +803,12 @@
           bomb.phase = Math.random() * 6.28; return bomb;
         });
       }
+    }
+    G.bossFightT = (G.bossFightT || 0) + dt;
+    if (G.bossFightT >= 40 && !G.bossDamageBoostShown) {
+      G.bossDamageBoostShown = true;
+      addFloat(210, 300, '兄弟火力全开！攻击威力提升 5 倍！', '#8ff5ff', 21, 1.8);
+      sfx.power();
     }
     var healState = G.bossHealState || (G.bossHealState = BossBattleSystem.createState(boss.maxHp));
     boss.hp = BossBattleSystem.advanceHealing(healState, boss.hp, dt);
@@ -1099,7 +1114,7 @@
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function drawMechaDino(x, y, side, bodyColor, armorColor) {
-    var firing = G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0;
+    var firing = side === 0 ? (G.mechaBlueMuzzleT || 0) : (G.mechaMuzzleT > 0 && G.mechaMuzzleSide === side ? G.mechaMuzzleT : 0);
     var pose = MechaDinoSystem.pose(G.time, firing, G.mechaTransformT, G.mechaReturnT);
     // Boss battle silhouettes are deliberately larger than the normal riding team.
     var sc = (side === 0 ? 1.16 : 1.22) * pose.scale;
@@ -1293,6 +1308,26 @@
       drawStar(bike.x, bike.y - 86, 17 + alpha * 5, G.time * 4, '#fff7bb');
       ctx.restore();
     }
+  }
+
+  function drawAnkylosaurMuzzleFlash() {
+    if (!(G.mechaBlueMuzzleT > 0) || !G.bossAlive) return;
+    var origin = MechaDinoSystem.mouthPosition(bike.x, bike.y - 1, 0);
+    var alpha = Math.min(1, G.mechaBlueMuzzleT / 0.22);
+    ctx.save(); ctx.globalAlpha = alpha;
+    var glow = ctx.createRadialGradient(origin.x, origin.y, 2, origin.x, origin.y, 30);
+    glow.addColorStop(0, 'rgba(230,255,255,0.98)');
+    glow.addColorStop(0.35, 'rgba(73,220,255,0.72)');
+    glow.addColorStop(1, 'rgba(30,145,255,0)');
+    ctx.fillStyle = glow; circle(origin.x, origin.y, 30); ctx.fill();
+    ctx.strokeStyle = '#d9ffff'; ctx.lineWidth = 3;
+    circle(origin.x, origin.y, 8 + (1 - alpha) * 8); ctx.stroke();
+    for (var spark = 0; spark < 6; spark++) {
+      var angle = G.time * 9 + spark * Math.PI / 3;
+      ctx.fillStyle = spark % 2 ? '#58dfff' : '#efffff';
+      circle(origin.x + Math.cos(angle) * 15, origin.y + Math.sin(angle) * 11, 2.5); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawMechaMuzzleFlash() {
@@ -1648,26 +1683,71 @@
     drawButton('play1', 90, 442, 240, 58, '🚲 单人出发 · 自己挑战', { color: '#ff9a3d', dark: '#e0641e', size: 21 });
     drawButton('play2', 90, 514, 240, 58, '👥 兄弟组队 · 双人推荐', { color: '#2ec4b6', dark: '#1b9a8d', size: 21 });
 
-    // 章节选择
-    text('八站冒险 · 逐章解锁', 210, 582, 17, '#ffffff', 'center', true);
+    // 八站冒险路线：用蜿蜒小路串起全部关卡，避免八张按钮卡片挤在屏幕底部。
+    text('🗺️  冒险路线 · 走完 8 站去外婆家', 210, 590, 16, '#fff4bd', 'center', true);
+    var routeStops = [];
+    for (var routeIndex = 0; routeIndex < CHAPTERS.length; routeIndex++) {
+      routeStops.push({
+        x: 34 + routeIndex * 50.25,
+        y: routeIndex % 2 === 0 ? 628 : 660
+      });
+    }
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(54,42,91,0.48)';
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(routeStops[0].x, routeStops[0].y);
+    for (var pathIndex = 1; pathIndex < routeStops.length; pathIndex++) {
+      var previousStop = routeStops[pathIndex - 1];
+      var currentStop = routeStops[pathIndex];
+      var middleX = (previousStop.x + currentStop.x) / 2;
+      ctx.quadraticCurveTo(middleX, previousStop.y, currentStop.x, currentStop.y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#ffe7a1';
+    ctx.lineWidth = 8;
+    ctx.setLineDash([5, 8]);
+    ctx.stroke();
+    ctx.restore();
+
     for (var i = 0; i < CHAPTERS.length; i++) {
-      var col = i % 4, row = Math.floor(i / 4);
-      var cx = 10 + col * 101, cy = 592 + row * 48, locked = (i + 1 > S.unlocked);
-      ctx.fillStyle = locked ? 'rgba(90,86,140,0.85)' : 'rgba(255,248,236,0.96)';
-      rr(cx, cy, 94, 42, 10); ctx.fill();
-      var picked = !locked && selectChapter === i;
-      ctx.strokeStyle = picked ? '#ff8c42' : (locked ? 'rgba(255,255,255,0.25)' : '#ffd93b');
-      ctx.lineWidth = picked ? 4 : 2; rr(cx, cy, 112, 46, 11); ctx.stroke();
-      if (locked) {
-        text('🔒 第' + (i + 1) + '章', cx + 47, cy + 15, 12, '#fff', 'center', true);
-        text('通关解锁', cx + 47, cy + 31, 11, '#d9d4ff', 'center', true);
-      } else {
-        text('第' + (i + 1) + '章', cx + 47, cy + 11, 11, '#e0641e', 'center', true);
-        text(CHAPTERS[i].name, cx + 47, cy + 25, 14, '#2b2b3a', 'center', true);
-        drawStarsRow(cx + 47, cy + 36, S.stars[String(i)] || 0, 5);
+      var stop = routeStops[i];
+      var status = GameRules.chapterMapStatus(i, S.unlocked, S.stars);
+      var picked = selectChapter === i && status.unlocked;
+      var completed = status.completed;
+      var pulse = picked ? 1 + Math.sin(G.time * 5) * 0.055 : 1;
+      ctx.save();
+      ctx.translate(stop.x, stop.y);
+      ctx.scale(pulse, pulse);
+      if (picked) {
+        ctx.fillStyle = 'rgba(255,202,78,0.25)';
+        circle(0, 0, 27); ctx.fill();
       }
-      if (picked) { ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 2; rr(cx + 3, cy + 3, 106, 40, 8); ctx.stroke(); }
-      buttons.push({ id: 'chapter' + i, x: cx, y: cy, w: 94, h: 42 });
+      ctx.fillStyle = !status.unlocked ? '#77758f' : (completed ? '#ffd45e' : '#fff8dc');
+      circle(0, 0, picked ? 20 : 17); ctx.fill();
+      ctx.lineWidth = picked ? 4 : 2.5;
+      ctx.strokeStyle = picked ? '#ff704e' : (completed ? '#fff3a6' : '#ffffff');
+      circle(0, 0, picked ? 20 : 17); ctx.stroke();
+
+      // 即使关卡未解锁，也保留清楚的数字位置；小锁只提示暂不可进入。
+      text(String(i + 1), 0, 1, 17, status.unlocked ? '#9a4d32' : '#ffffff', 'center', true);
+      if (!status.unlocked) {
+        ctx.fillStyle = '#514d78';
+        circle(12, 12, 8); ctx.fill();
+        text('🔒', 12, 12, 9, '#ffffff', 'center', true);
+      } else if (completed) {
+        drawStar(13, -13, 7, 0, '#fff7c4');
+      }
+      ctx.restore();
+
+      if (picked) {
+        ctx.fillStyle = '#fff2a6';
+        rr(stop.x - 22, stop.y - 31, 44, 15, 7); ctx.fill();
+        text('出发', stop.x, stop.y - 20, 9.5, '#9a4d32', 'center', true);
+      }
+      buttons.push({ id: 'chapter' + i, x: stop.x - 22, y: stop.y - 22, w: 44, h: 44 });
     }
 
     // 小车颜色
@@ -1916,7 +1996,7 @@
     sorted.forEach(drawMonster);
     if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
     else drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
-    if (G.bossAlive) drawMechaMuzzleFlash();
+    if (G.bossAlive) { drawAnkylosaurMuzzleFlash(); drawMechaMuzzleFlash(); }
     else drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
@@ -2065,7 +2145,7 @@
       ctx.restore();
       text('👑', 64, 116, 22, '#fff', 'center', true);
       textStroke(ch().bossName, 92, 113, 17, '#fff1a8', '#56316e', 3);
-      text('HP ' + Math.max(0, G.boss.hp) + ' / ' + G.boss.maxHp, 346, 113, 12, '#ffffff', 'right', true);
+      text('HP ' + BossBattleSystem.formatHp(G.boss.hp) + ' / ' + BossBattleSystem.formatHp(G.boss.maxHp), 346, 113, 12, '#ffffff', 'right', true);
       ctx.fillStyle = 'rgba(10,8,35,0.9)'; rr(barX, barY, barW, barH, 7); ctx.fill();
       if (bossTrail > 0) { ctx.fillStyle = '#ffd45c'; rr(barX, barY, barW * bossTrail, barH, 7); ctx.fill(); }
       if (bossRatio > 0) {

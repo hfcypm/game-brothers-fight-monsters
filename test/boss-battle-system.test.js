@@ -9,6 +9,26 @@ test('boss healing waits two seconds and restores twenty percent max HP per seco
   assert.equal(BossBattleSystem.advanceHealing(state, 40, 0.01), 40.2);
   assert.equal(BossBattleSystem.advanceHealing(state, 95, 1), 100);
 });
+test('boss damage ramps up after 40 seconds to help children finish the fight', function () {
+  assert.equal(BossBattleSystem.damageMultiplier(0), 1);
+  assert.equal(BossBattleSystem.damageMultiplier(39.99), 1);
+  assert.equal(BossBattleSystem.damageMultiplier(40), 5);
+  assert.equal(BossBattleSystem.damageMultiplier(49.99), 5);
+  assert.equal(BossBattleSystem.damageMultiplier(50), 10);
+  assert.equal(BossBattleSystem.damageMultiplier(60), 15);
+  assert.equal(BossBattleSystem.damageMultiplier(70), 20);
+  assert.equal(BossBattleSystem.damageMultiplier(180), 20);
+});
+
+test('boss HP display formatter never exposes fractional values', function () {
+  assert.equal(BossBattleSystem.formatHp(2000), 2000);
+  assert.equal(BossBattleSystem.formatHp(1999.6), 2000);
+  assert.equal(BossBattleSystem.formatHp(0.2), 1);
+  assert.equal(BossBattleSystem.formatHp(0), 0);
+  assert.equal(BossBattleSystem.formatHp(-4.5), 0);
+  assert.equal(BossBattleSystem.formatHp('not-a-number'), 0);
+});
+
 test('a real boss hit resets the healing timer', function () {
   const state = BossBattleSystem.createState(100);
   BossBattleSystem.advanceHealing(state, 50, 5);
