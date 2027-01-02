@@ -1,5 +1,5 @@
 /*
- * 《兄弟骑车打怪》BrothersFightMonsters
+ * 《少年骑车打怪》BrothersFightMonsters
  * 一台手机、哥俩同屏的儿童向打怪小游戏（微信小游戏 + 网页预览共用同一份代码）
  *
  * 简化版设计（v1 可玩原型）：
@@ -309,7 +309,7 @@
     if (isWX && wx.shareAppMessage) {
       try { wx.shareAppMessage({ title: title }); } catch (e) {}
     } else if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({ title: '小兄弟骑车打怪', text: title }).catch(function () {});
+      navigator.share({ title: '小少年骑车打怪', text: title }).catch(function () {});
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(title).catch(function () {});
       addFloat(210, 360, '口令已复制，粘贴给兄弟吧！', '#ffd93b', 18, 1.8);
@@ -1655,8 +1655,8 @@
   function drawMenu() {
     drawBackground();
     // 标题
-    textStroke('兄弟骑车打怪', 210, 92, 46, '#ffd93b', '#b3541e', 10);
-    textStroke('兄弟骑车打怪', 210, 88, 46, '#ffe98a', '#e07b39', 3);
+    textStroke('少年骑车打怪', 210, 92, 46, '#ffd93b', '#b3541e', 10);
+    textStroke('少年骑车打怪', 210, 88, 46, '#ffe98a', '#e07b39', 3);
     chip(210 - 128, 122, 256, 34, '两个人 · 一辆车 · 一路追光', 'rgba(255,140,66,0.9)');
     chip(48, 166, 150, 30, '🏆 最高 ' + S.best, 'rgba(20,16,52,0.6)');
     chip(DESIGN_W - 198, 166, 150, 30, '🍉 西瓜 × ' + S.wins, 'rgba(20,16,52,0.6)');
@@ -2110,7 +2110,7 @@
     drawStar(chapterBadgeX + chapterBadgeW - 13, chapterBadgeY + 13, 5, 0.2, '#fff');
     ctx.restore();
     // 游戏进行中也持续展示正式小游戏名称，和主界面品牌标题保持一致。
-    textStroke('兄弟骑车打怪', DESIGN_W / 2, 17, 10.5, '#fffdf0', '#a94d35', 2.5);
+    textStroke('少年骑车打怪', DESIGN_W / 2, 17, 10.5, '#fffdf0', '#a94d35', 2.5);
     textStroke('第 ' + (G.chapter + 1) + ' 关', DESIGN_W / 2, 37, 17, '#fffdf0', '#a94d35', 3.5);
     text(ch().name, DESIGN_W / 2, 53, 10, '#783d36', 'center', true);
 
