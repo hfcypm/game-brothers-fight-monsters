@@ -589,6 +589,7 @@
     G.mechaTransformT = Math.max(0, (G.mechaTransformT || 0) - dt);
     G.mechaReturnT = Math.max(0, (G.mechaReturnT || 0) - dt);
     G.mechaMuzzleT = Math.max(0, (G.mechaMuzzleT || 0) - dt);
+    G.bossWaveFlashT = Math.max(0, (G.bossWaveFlashT || 0) - dt);
 
     // 进度：到外婆家的距离；Boss 出现后先停在 93%，打败它直接点亮全街
     if (!G.bossAlive) G.progress += dt / c.duration;
@@ -777,11 +778,17 @@
     if (!boss || !G.bossAlive) return;
     G.bossWaveT -= dt;
     if (G.bossWaveT <= 0) {
-      G.bossWaveT = 0.82;
-      var origin = { x: bike.x - 48, y: bike.y - 8 };
+      G.bossWaveT = 0.68;
+      // The blue ankylosaur's mace tail ends behind the older brother, not at the bike center.
+      var origin = { x: bike.x - 48 - 91 * 1.16, y: bike.y + 45 };
+      var waveAngle = Math.atan2(boss.y - origin.y, boss.x - origin.x);
+      G.bossWaveAngle = waveAngle;
+      G.bossWaveFlashT = 0.20;
       CombatSystem.createProjectiles(origin, { x: boss.x, y: boss.y }, false).forEach(function (shot) {
-        shot.kind = 'wave'; shot.vx *= 0.82; shot.vy *= 0.82; shot.life = 1.1; bullets.push(shot);
+        shot.kind = 'wave'; shot.vx *= 0.90; shot.vy *= 0.90; shot.life = 1.25; bullets.push(shot);
       });
+      addImpact(origin.x, origin.y, 9, 48, '#8ceeff', 0.24);
+      burst(origin.x, origin.y, 7, '#8ceeff');
     }
     if (G.bossBombWarningT > 0) {
       G.bossBombWarningT -= dt;
@@ -1301,6 +1308,19 @@
       drawStar(bike.x, bike.y - 86, 17 + alpha * 5, G.time * 4, '#fff7bb');
       ctx.restore();
     }
+  }
+
+  function drawAnkylosaurTailFlash() {
+    if (!(G.bossWaveFlashT > 0) || !G.bossAlive) return;
+    var x = bike.x - 48 - 91 * 1.16;
+    var y = bike.y + 45;
+    var alpha = Math.min(1, G.bossWaveFlashT / 0.20);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.shadowColor = '#75eaff'; ctx.shadowBlur = 22;
+    ctx.strokeStyle = '#d8fbff'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(x, y, 13 + (1 - alpha) * 10, -1.25, 1.25); ctx.stroke();
+    ctx.fillStyle = '#8ceeff'; circle(x, y, 6 + alpha * 4); ctx.fill();
+    ctx.restore();
   }
 
   function drawMechaMuzzleFlash() {
@@ -1916,7 +1936,7 @@
     sorted.forEach(drawMonster);
     if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
     else drawBike(bike.x, bike.y, PLAYER_VISUAL_SCALE);
-    if (G.bossAlive) drawMechaMuzzleFlash();
+    if (G.bossAlive) { drawMechaMuzzleFlash(); drawAnkylosaurTailFlash(); }
     else drawSlingshotLaunchFlash();
     // 弟弟弹弓射出的星光弹丸：明亮弹头、柔和尾迹与自然渐隐。
     // 绘制在角色上层，避免刚发射时被弟弟和车身遮住。
