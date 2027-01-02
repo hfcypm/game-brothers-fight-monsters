@@ -2110,7 +2110,7 @@
       ctx.restore();
       text('👑', 64, 116, 22, '#fff', 'center', true);
       textStroke(ch().bossName, 92, 113, 17, '#fff1a8', '#56316e', 3);
-      text('HP ' + Math.max(0, G.boss.hp) + ' / ' + G.boss.maxHp, 346, 113, 12, '#ffffff', 'right', true);
+      text('HP ' + BossBattleSystem.formatHp(G.boss.hp) + ' / ' + BossBattleSystem.formatHp(G.boss.maxHp), 346, 113, 12, '#ffffff', 'right', true);
       ctx.fillStyle = 'rgba(10,8,35,0.9)'; rr(barX, barY, barW, barH, 7); ctx.fill();
       if (bossTrail > 0) { ctx.fillStyle = '#ffd45c'; rr(barX, barY, barW * bossTrail, barH, 7); ctx.fill(); }
       if (bossRatio > 0) {
