@@ -79,7 +79,9 @@
     ? require('./core/journey-system.js') : window.JourneySystem;
   var MechaDinoSystem = (typeof module === 'object' && module.exports)
     ? require('./core/mecha-dino-system.js') : window.MechaDinoSystem;
-  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem || !MechaDinoSystem) throw new Error('Game modules failed to load');
+  var BossBattleSystem = (typeof module === 'object' && module.exports)
+    ? require('./core/boss-battle-system.js') : window.BossBattleSystem;
+  if (!GameStorage || !GameRules || !GameSession || !SpawnSystem || !CombatSystem || !CollisionSystem || !InputManager || !ControlLayout || !GameAnimation || !GameMonsterAnimation || !GameEffects || !ProjectileVisuals || !JourneySystem || !MechaDinoSystem || !BossBattleSystem) throw new Error('Game modules failed to load');
   var store = GameStorage.createStorage(isWX ? wx : window.localStorage);
 
   /* ================= 2. 小工具 ================= */
@@ -355,7 +357,7 @@
     monsters.push(SpawnSystem.createMonster(G.chapter, G.runT, ch().speed, Math.random));
   }
   function spawnBoss() {
-    var b = SpawnSystem.createBoss(ch().bossHp);
+    var b = SpawnSystem.createBoss(Math.ceil(ch().bossHp * 1.6));
     b.variant = G.chapter;
     b.attackT = rand(1.7, 2.5);
     b.chargeT = 0;
@@ -363,12 +365,16 @@
     b.shielded = false;
     b.shieldHintT = 0;
     b.phase3 = false;
-    monsters.push(b); G.boss = b; G.bossAlive = true; G.bossSpawned = true;
+    monsters = [b]; G.boss = b; G.bossAlive = true; G.bossSpawned = true;
+    G.hearts = 5; G.invT = 0; G.bossBombCycleT = 6; G.bossBombWarningT = 0;
+    G.bossBombs = []; G.bossPickupT = 5; G.bossWaveT = 0;
+    G.bossHealState = BossBattleSystem.createState(b.maxHp); G.bossHealActive = false;
+    pickups = []; manholes = []; bullets = [];
     G.bossHpTrail = 1; G.bossHitPulse = 0; G.bossHitCount = 0;
     G.mechaTransformT = 1.25; G.mechaReturnT = 0; G.mechaMuzzleT = 0; G.mechaShotSide = 0; G.mechaMuzzleSide = 0;
     G.progress = Math.min(G.progress, ch().bossAt);
     addFloat(210, 342, '⚡ ' + ch().bossName + '登场！', '#ffe66d', 25, 2.8);
-    addFloat(210, 430, '兄弟机甲霸王龙！张嘴发射！', '#8ff5ff', 20, 2.1);
+    addFloat(210, 430, '兄弟机甲出击！火焰炮与月牙剑气同步攻击！', '#8ff5ff', 20, 2.1);
     addImpact(bike.x, bike.y, 18, 112, '#54e8ff', 0.78);
     addImpact(bike.x, bike.y, 10, 82, '#ffb347', 0.62);
     burst(bike.x - 34, bike.y - 24, 12, '#63eaff');
@@ -494,6 +500,8 @@
     m.hp = result.hp; m.flash = result.flash;
     m.reactionT = result.killed ? 0 : (boss ? 0.42 : 0.32);
     if (boss && !result.killed) {
+      if (G.bossHealState) BossBattleSystem.recordBossHit(G.bossHealState);
+      G.bossHealActive = false;
       m.hitPulseT = 0.24;
       m.hitCount = (m.hitCount || 0) + 1;
       G.bossHitPulse = 0.28;
@@ -536,7 +544,8 @@
     G.hearts--; G.invT = 1.6; G.shakeT = 0.35; G.flashT = 0.25; G.combo = 0;
     sfx.hurt();
     burst(bike.x, bike.y - 10, 12, '#ff8fa3');
-    if (reason === 'manhole') addFloat(bike.x, bike.y - 85, '哎呀！井盖怪绊车了！', '#ffb3c8', 19, 1.3);
+    if (reason === 'bossBomb') addFloat(bike.x, bike.y - 85, '轰！炸弹命中，失去一颗爱心！', '#ffb3c8', 18, 1.3);
+    else if (reason === 'manhole') addFloat(bike.x, bike.y - 85, '哎呀！井盖怪绊车了！', '#ffb3c8', 19, 1.3);
     else addFloat(bike.x, bike.y - 85, '哎呀！撞到怪怪了！', '#ffb3c8', 19, 1.3);
     if (G.hearts <= 0) failRun();
   }
@@ -598,10 +607,12 @@
       sfx.bell();
     }
     if (G.progress >= 1 && !G.bossAlive && !(G.mechaReturnT > 0)) { winRun(); return; }
-    G.scroll += dt * 150;
+    if (!G.bossAlive) G.scroll += dt * 150;
 
     // 章三进度到达 62% 召唤 Boss
     if (c.boss && !G.bossSpawned && G.progress >= c.bossAt) spawnBoss();
+
+    if (G.bossAlive) updateBossEncounter(dt);
 
     // 键盘（电脑预览）：方向键/WASD 移动，空格自动瞄准最近怪怪
     var keyboard = input.getKeyboardIntent();
@@ -629,7 +640,7 @@
         G.spawnT = c.spawn * rand(0.8, 1.2) * (G.runT < 4 ? 1.5 : 1);
       }
     }
-    if (Math.random() < dt * (G.bossAlive ? 0.10 : 0.16)) spawnPickup();
+    if (!G.bossAlive && Math.random() < dt * 0.16) spawnPickup();
     if (!G.bossAlive && !(G.mechaReturnT > 0) && G.runT > 6 && Math.random() < dt * (G.chapter === 0 ? 0.10 : 0.20)) spawnManhole();
 
     // 子弹
@@ -647,6 +658,7 @@
     // 怪怪
     for (var k = monsters.length - 1; k >= 0; k--) {
       var mo = monsters[k];
+      if (G.bossAlive && mo.type !== 'boss') continue;
       mo.t += dt; mo.flash = Math.max(0, mo.flash - dt);
       mo.reactionT = Math.max(0, (mo.reactionT || 0) - dt);
       mo.hitPulseT = Math.max(0, (mo.hitPulseT || 0) - dt);
@@ -717,7 +729,8 @@
           sfx.power();
         }
         G.bossMinionT -= dt;
-        if (mo.entered && G.bossMinionT <= 0) {
+        if (!G.bossAlive) G.bossMinionT = 999;
+        if (false && mo.entered && G.bossMinionT <= 0) {
           spawnMonster();
           var bossVariantForSpawn = mo.variant || 0;
           if (bossVariantForSpawn === 4) G.bossMinionT = mo.phase2 ? rand(1.35, 1.8) : rand(2.1, 2.7);
@@ -746,15 +759,78 @@
         applyPickup(pk.kind, pk.x, pk.y);
         pickups.splice(u, 1); continue;
       }
-      if (pk.y > DESIGN_H + 40) pickups.splice(u, 1);
+      if ((pk.bossExpireT && pk.t >= pk.bossExpireT) || (!pk.bossExpireT && pk.y > DESIGN_H + 40)) pickups.splice(u, 1);
     }
 
+    // Boss 战地图对象冻结，井盖不再更新。
+    if (G.bossAlive) return;
     // 井盖怪
     for (var v = manholes.length - 1; v >= 0; v--) {
       var mh = manholes[v]; mh.t += dt; mh.y += mh.vy * dt;
       if (CollisionSystem.playerHitsManhole(bike, mh)) hurt('manhole');
       if (mh.y > DESIGN_H + 50) manholes.splice(v, 1);
     }
+  }
+
+  function updateBossEncounter(dt) {
+    var boss = G.boss;
+    if (!boss || !G.bossAlive) return;
+    G.bossWaveT -= dt;
+    if (G.bossWaveT <= 0) {
+      G.bossWaveT = 0.82;
+      var origin = { x: bike.x - 48, y: bike.y - 8 };
+      CombatSystem.createProjectiles(origin, { x: boss.x, y: boss.y }, false).forEach(function (shot) {
+        shot.kind = 'wave'; shot.vx *= 0.82; shot.vy *= 0.82; shot.life = 1.1; bullets.push(shot);
+      });
+    }
+    if (G.bossBombWarningT > 0) {
+      G.bossBombWarningT -= dt;
+      if (G.bossBombWarningT <= 0) {
+        var hitPlayer = BossBattleSystem.bombHitsPlayer(G.bossBombs, bike, 54);
+        G.bossBombs.forEach(function (bomb) {
+          addImpact(bomb.x, bomb.y, 12, 76, '#ff493f', 0.42); burst(bomb.x, bomb.y, 18, '#ff6b4a');
+        });
+        if (hitPlayer) hurt('bossBomb');
+        G.shakeT = Math.max(G.shakeT, 0.34); tone(95, 0.32, 'sawtooth', 0.18, 42);
+        G.bossBombs = []; G.bossBombWarningT = 0;
+      }
+    } else {
+      G.bossBombCycleT -= dt;
+      if (G.bossBombCycleT <= 0) {
+        G.bossBombCycleT = 6; G.bossBombWarningT = 3;
+        G.bossBombs = BossBattleSystem.createBombPositions(Math.random, bike).map(function (bomb) {
+          bomb.phase = Math.random() * 6.28; return bomb;
+        });
+      }
+    }
+    var healState = G.bossHealState || (G.bossHealState = BossBattleSystem.createState(boss.maxHp));
+    boss.hp = BossBattleSystem.advanceHealing(healState, boss.hp, dt);
+    G.bossHealActive = healState.healing;
+    G.bossHpTrail = lerp(G.bossHpTrail, clamp(boss.hp / boss.maxHp, 0, 1), Math.min(1, dt * 2.6));
+    G.bossPickupT -= dt;
+    if (G.bossPickupT <= 0) {
+      G.bossPickupT += 5;
+      var kinds = ['melon', 'latiao', 'star', 'shield'];
+      for (var i = 0; i < 2; i++) {
+        var pk = SpawnSystem.createPickup(Math.random);
+        pk.kind = kinds[Math.floor(Math.random() * kinds.length)];
+        pk.x = 88 + Math.random() * 244; pk.y = 410 + Math.random() * 220;
+        pk.vy = 0; pk.t = 0; pk.bossExpireT = 12; pickups.push(pk);
+      }
+    }
+  }
+
+  function drawBossBombWarnings() {
+    if (!G.bossBombs || G.bossBombWarningT <= 0) return;
+    G.bossBombs.forEach(function (bomb) {
+      ctx.save(); ctx.globalAlpha = 0.82 + Math.sin(G.time * 13 + bomb.phase) * 0.16;
+      ctx.shadowColor = '#ff302e'; ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(255,45,45,0.22)'; circle(bomb.x, bomb.y, 35); ctx.fill();
+      ctx.strokeStyle = '#ff4a45'; ctx.lineWidth = 4;
+      circle(bomb.x, bomb.y, 28 + Math.sin(G.time * 10 + bomb.phase) * 3); ctx.stroke();
+      ctx.strokeStyle = '#ffd7cf'; ctx.lineWidth = 2; circle(bomb.x, bomb.y, 16); ctx.stroke();
+      text('!', bomb.x, bomb.y, 22, '#fff4e8', 'center', true); ctx.restore();
+    });
   }
 
   function applyPickup(kind, x, y) {
@@ -1835,6 +1911,7 @@
     // 井盖在路面上层、怪怪、拾取物（按 y 排序让近处盖住远处，有纵深）
     manholes.forEach(drawManhole);
     pickups.forEach(drawPickup);
+    if (G.bossAlive) drawBossBombWarnings();
     var sorted = monsters.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(drawMonster);
     if (G.bossAlive || G.mechaReturnT > 0) drawMechaBrothers();
@@ -1849,6 +1926,15 @@
       var ux = Math.cos(pose.angle), uy = Math.sin(pose.angle);
       ctx.save();
       ctx.globalAlpha = pose.alpha;
+      if (G.bossAlive && b.kind === 'wave') {
+        ctx.translate(b.x, b.y); ctx.rotate(pose.angle); ctx.shadowColor = '#8ceeff'; ctx.shadowBlur = 18;
+        ctx.fillStyle = 'rgba(132,235,255,0.30)'; ctx.beginPath(); ctx.moveTo(20, 0);
+        ctx.quadraticCurveTo(0, -24, -27, -18); ctx.quadraticCurveTo(-12, 0, -27, 18);
+        ctx.quadraticCurveTo(0, 24, 20, 0); ctx.fill();
+        ctx.strokeStyle = '#d7fbff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-4, 0, 18, -1.1, 1.1); ctx.stroke();
+        ctx.strokeStyle = '#6edfff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-4, 0, 24, -1.05, 1.05); ctx.stroke();
+        ctx.restore(); return;
+      }
       if (G.bossAlive) {
         // Layered flame bolt: hot white core, golden inner flame, orange-red outer tongue.
         ctx.translate(b.x, b.y);
@@ -1914,7 +2000,7 @@
   }
   function drawHUD() {
     // 爱心（左上）
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < (G.bossAlive ? 5 : 3); i++) {
       ctx.globalAlpha = i < G.hearts ? 1 : 0.30;
       text('❤️', 34 + i * 36, 36, 27, '#fff', 'center');
     }
@@ -1966,6 +2052,7 @@
         ctx.fillStyle = 'rgba(255,255,255,0.72)'; circle(tx, barY + barH / 2, 1.8); ctx.fill();
       }
       if (G.boss.shielded) text('🛡️ 护盾开启，等机会！', 210, 148, 11, '#a8f3ff', 'center', true);
+      else if (G.bossHealActive) text('💚 Boss 正在回血！快攻击！', 210, 148, 11, '#9dffca', 'center', true);
       else if (G.boss.phase3) text('⚡ 最终狂暴！坚持住！', 210, 148, 11, '#fff0a8', 'center', true);
       else if (G.boss.phase2) text('🔥 狂暴啦！', 210, 148, 11, '#ffb3c8', 'center', true);
       else if (bossRatio <= 0.25) text('再加把劲！快打败它啦！', 210, 148, 11, '#fff0a8', 'center', true);
@@ -1990,7 +2077,12 @@
     // 能量弧
     ctx.strokeStyle = ready ? '#ffd93b' : 'rgba(255,255,255,0.75)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.arc(sx, sy, sr - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (G.energy / 100)); ctx.stroke();
-    text('❤️', sx, sy - 8, 26, '#fff', 'center');
+    ctx.save(); ctx.translate(sx, sy - 7); ctx.rotate(-0.18);
+    ctx.shadowColor = ready ? '#fff0a8' : '#11152f'; ctx.shadowBlur = ready ? 12 : 3;
+    ctx.fillStyle = ready ? '#ffb52e' : '#9aa3c1'; ctx.strokeStyle = '#fff0c2'; ctx.lineWidth = 2.5;
+    rr(-16, -17, 32, 34, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff6b45'; rr(-7, -23, 14, 8, 3); ctx.fill();
+    text('❤️', 0, 1, 17, '#fff', 'center'); ctx.restore();
     text(ready ? '兄弟同心!' : Math.floor(G.energy) + '%', sx, sy + 17, ready ? 15 : 14, '#ffffff', 'center', true);
     buttons.push({ id: 'skill', x: sx - sr, y: sy - sr, w: sr * 2, h: sr * 2 });
 
