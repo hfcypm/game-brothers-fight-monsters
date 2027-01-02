@@ -309,7 +309,7 @@
     if (isWX && wx.shareAppMessage) {
       try { wx.shareAppMessage({ title: title }); } catch (e) {}
     } else if (typeof navigator !== 'undefined' && navigator.share) {
-      navigator.share({ title: '小少年骑车打怪', text: title }).catch(function () {});
+      navigator.share({ title: '少年骑车打怪', text: title }).catch(function () {});
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(title).catch(function () {});
       addFloat(210, 360, '口令已复制，粘贴给兄弟吧！', '#ffd93b', 18, 1.8);
