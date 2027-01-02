@@ -357,7 +357,7 @@
     monsters.push(SpawnSystem.createMonster(G.chapter, G.runT, ch().speed, Math.random));
   }
   function spawnBoss() {
-    var b = SpawnSystem.createBoss(Math.ceil(ch().bossHp * 1.6));
+    var b = SpawnSystem.createBoss(Math.ceil(ch().bossHp * 2.4));
     b.variant = G.chapter;
     b.attackT = rand(1.7, 2.5);
     b.chargeT = 0;
