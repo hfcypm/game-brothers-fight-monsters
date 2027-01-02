@@ -8,7 +8,7 @@
   function recordBossHit(state) { state.idleSeconds = 0; state.healing = false; }
   function advanceHealing(state, hp, dt) {
     state.idleSeconds += Math.max(0, dt);
-    if (state.idleSeconds < 5 || hp >= state.maxHp) { state.healing = false; return Math.max(0, Math.min(state.maxHp, hp)); }
+    if (state.idleSeconds < 2 || hp >= state.maxHp) { state.healing = false; return Math.max(0, Math.min(state.maxHp, hp)); }
     state.healing = true;
     return Math.min(state.maxHp, hp + state.maxHp * 0.2 * Math.max(0, dt));
   }
