@@ -9,6 +9,15 @@ test('boss healing waits two seconds and restores twenty percent max HP per seco
   assert.equal(BossBattleSystem.advanceHealing(state, 40, 0.01), 40.2);
   assert.equal(BossBattleSystem.advanceHealing(state, 95, 1), 100);
 });
+test('boss HP display formatter never exposes fractional values', function () {
+  assert.equal(BossBattleSystem.formatHp(2000), 2000);
+  assert.equal(BossBattleSystem.formatHp(1999.6), 2000);
+  assert.equal(BossBattleSystem.formatHp(0.2), 1);
+  assert.equal(BossBattleSystem.formatHp(0), 0);
+  assert.equal(BossBattleSystem.formatHp(-4.5), 0);
+  assert.equal(BossBattleSystem.formatHp('not-a-number'), 0);
+});
+
 test('a real boss hit resets the healing timer', function () {
   const state = BossBattleSystem.createState(100);
   BossBattleSystem.advanceHealing(state, 50, 5);
